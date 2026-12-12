@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { levelFromExperience, levelFromLinkedIn, roleMatcher, yearsFromText, sortResults, rowsOf } from './sort.ts';
+import { levelFromExperience, levelFromLinkedIn, roleMatcher, yearsFromText, sortResults, rowsOf, safeUrl, toCSV } from './sort.ts';
 import { buildSearches } from './searches.ts';
 
 const fx = (n: string) => JSON.parse(readFileSync(new URL(`../fixtures/${n}.json`, import.meta.url), 'utf8'));
@@ -68,4 +68,22 @@ test('real files: rows are found, old ones dropped, senior ones dropped', () => 
   for (const j of r.jobs) if (j.source === 'Naukri') assert.match(j.experience, /^[0-2]-/);
   assert.ok(r.jobs.some((j) => /new grad/i.test(j.title) && j.level === 'Freshers'));
   console.log(`jobs ${r.jobs.length} drives ${r.drives.length}`, r.dropped);
+});
+
+test('only web links survive, CSV cells cannot become formulas', () => {
+  assert.equal(safeUrl('https://www.naukri.com/job-listings-x'), 'https://www.naukri.com/job-listings-x');
+  assert.equal(safeUrl('javascript:alert(1)'), '');
+  assert.equal(safeUrl('JaVaScRiPt:alert(1)'), '');
+  assert.equal(safeUrl('data:text/html,<script>1</script>'), '');
+  assert.equal(safeUrl('not a url'), '');
+  const s = buildSearches({ role: 'software engineer', location: '', levels: ['Freshers'] }, today);
+  const naukri = s.find((x) => x.source === 'Naukri')!;
+  const r = sortResults([{ search: naukri, output: { results: [
+    { url: 'javascript:alert(1)', title: 'Bad', company_name: 'X', experience: '0-1 Yrs', posted_at: '2026-12-10' },
+    { url: 'https://ok.example/1', title: '=HYPERLINK("http://evil")', company_name: '@corp', experience: '0-1 Yrs', posted_at: '2026-12-10' },
+  ] } }], ['Freshers'], 'software engineer', today);
+  assert.equal(r.jobs.length, 1);
+  const csv = toCSV(r.jobs, []);
+  assert.ok(csv.includes(`"'=HYPERLINK(""http://evil"")"`));
+  assert.ok(csv.includes(`"'@corp"`));
 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { buildSearches, estimate, type Level, type Search } from '@/lib/searches.ts';
-import { sortResults, toCSV, type Result } from '@/lib/sort.ts';
+import { safeUrl, sortResults, toCSV, type Result } from '@/lib/sort.ts';
 
 const REPO = 'https://github.com/jaydeepkarale/fresher-job-tracker';
 type Status = { state: 'wait' | 'run' | 'ok' | 'err'; cost?: number; count?: number; error?: string };
@@ -152,7 +152,9 @@ export default function Page() {
               <label htmlFor="rem" style={{ margin: 0, textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontWeight: 400 }}>Remember on this device</label>
             </div>
             <p className="hint">
-              Get one at <a href="https://app.monid.ai/access/api-keys" target="_blank" rel="noreferrer">app.monid.ai</a>. It is sent only to Monid, for these searches, and never stored on the server.
+              Use a separate key just for this tracker, from <a href="https://app.monid.ai/access/api-keys" target="_blank" rel="noreferrer">app.monid.ai</a>, and keep a small balance or spending limit on it. You can revoke it any time.
+              It goes from this page to Monid for these searches only, and is never stored or logged on the server.
+              Rather not share it at all? <a href={REPO} target="_blank" rel="noreferrer">Deploy your own copy</a>.
               {serverKey && <> This deployment has its own key: leave this empty and enter the access code instead.</>}
             </p>
             {serverKey && !key && (
@@ -228,7 +230,7 @@ export default function Page() {
                         <td className="m">{d.posted}</td>
                         <td className="m">{d.where}</td>
                         <td>
-                          <a href={d.url} target="_blank" rel="noreferrer">{d.text}</a>
+                          {safeUrl(d.url) ? <a href={safeUrl(d.url)} target="_blank" rel="noopener noreferrer">{d.text}</a> : d.text}
                           <div>{fresh.has(d.key) && <span className="tag new">NEW</span>}{d.flags.map((f) => <span key={f} className="tag warn">{f}</span>)}</div>
                         </td>
                       </tr>
@@ -244,7 +246,7 @@ export default function Page() {
                     <tr key={j.key} style={j.match === false ? { opacity: 0.5 } : undefined}>
                       <td className="m">{j.posted}</td>
                       <td>{j.company}<div>{fresh.has(j.key) && <span className="tag new">NEW</span>}{j.flags.map((f) => <span key={f} className="tag warn">{f}</span>)}</div></td>
-                      <td><a href={j.url} target="_blank" rel="noreferrer">{j.title}</a></td>
+                      <td>{safeUrl(j.url) ? <a href={safeUrl(j.url)} target="_blank" rel="noopener noreferrer">{j.title}</a> : j.title}</td>
                       <td className="m">{j.experience || '—'}</td>
                       <td>{j.location}</td>
                       <td className="m">{j.salary && j.salary !== 'Not disclosed' ? j.salary : '—'}</td>

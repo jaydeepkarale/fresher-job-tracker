@@ -4,7 +4,9 @@
 //
 // POST { provider, endpoint, body }  starts a search
 // POST { runId }                     checks on a search that is still running
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { ENDPOINTS } from '@/lib/searches.ts';
+import { serverKeyEnabled } from '@/lib/serverKey.ts';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -14,13 +16,20 @@ const ALLOWED = new Set(Object.values(ENDPOINTS).map((e) => `${e.provider} ${e.e
 const DONE = new Set(['COMPLETED', 'FAILED', 'BLOCKED', 'STOPPED', 'TIMED_OUT']);
 const RUN_ID = /^[A-Za-z0-9_-]{10,64}$/;
 
-function pickKey(req: Request): string {
+const digest = (s: string) => createHash('sha256').update(s).digest();
+
+/** The visitor's own key, or this deployment's key if they gave the right access code. */
+async function pickKey(req: Request): Promise<{ key: string; error?: string }> {
   const own = req.headers.get('x-monid-key')?.trim();
-  if (own) return own;
-  const env = process.env.MONID_API_KEY;
-  const code = process.env.ACCESS_CODE;
-  if (env && code && req.headers.get('x-access-code') === code) return env;
-  return '';
+  if (own) return { key: own };
+  const given = req.headers.get('x-access-code');
+  if (given && serverKeyEnabled()) {
+    // Same-time comparison, and a pause on a wrong code, so guessing is slow.
+    if (timingSafeEqual(digest(given), digest(process.env.ACCESS_CODE!))) return { key: process.env.MONID_API_KEY! };
+    await new Promise((r) => setTimeout(r, 1500));
+    return { key: '', error: 'Wrong access code.' };
+  }
+  return { key: '', error: 'Add your Monid API key first.' };
 }
 
 /** Monid reports cost in a unit; turn it into dollars. */
@@ -65,8 +74,8 @@ async function poll(runId: string, headers: Record<string, string>, ms: number) 
 }
 
 export async function POST(req: Request) {
-  const key = pickKey(req);
-  if (!key) return Response.json({ error: 'Add your Monid API key first.' }, { status: 401 });
+  const { key, error } = await pickKey(req);
+  if (!key) return Response.json({ error }, { status: 401 });
   const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
 
   let p: { provider?: string; endpoint?: string; body?: Record<string, unknown>; runId?: string };

@@ -38,7 +38,7 @@ That's all you need. Visitors paste their own Monid key in the page.
 **Want your own key built in?** In your Vercel project, add two environment variables:
 
 - `MONID_API_KEY`: your key from [app.monid.ai](https://app.monid.ai/access/api-keys)
-- `ACCESS_CODE`: any password you choose
+- `ACCESS_CODE`: a password of at least 12 characters (shorter codes switch the server key off)
 
 The page then asks for the access code instead of a key. Without the code, nobody else can spend your balance.
 
@@ -50,9 +50,28 @@ npm run dev     # http://localhost:3000
 npm test        # sorting tests on saved real results
 ```
 
+## Security: how your Monid key is handled
+
+**On the hosted site (bring your own key)**
+
+- The key goes from your browser over HTTPS to this app's one server route, which passes it to Monid for that search. It is never written to a database, file or log. The only log line per search is the endpoint, status and cost.
+- The route only runs the 4 searches above, each capped at 2 cents with Monid's `maxCost`, so it can't be used to run anything else with your key.
+- "Remember on this device" is off by default. When on, the key sits in your own browser's local storage.
+- The page sends a Content-Security-Policy that blocks outside scripts, framing and any connection except to this site. That way nothing injected into the page could send your key elsewhere.
+- Job and post links from LinkedIn, Naukri, X and Reddit are accepted only if they are plain `http(s)` links. CSV cells that start with `=`, `+`, `-` or `@` are escaped, so a job title can't become a spreadsheet formula.
+
+**What this can't fix:** you are trusting the server you send the key to. The code is open, but you can't prove a hosted site runs exactly this code. So:
+
+- use a **separate Monid key** just for this tracker, keep a small balance on it, and revoke it when you're done
+- or **deploy your own copy** (above), where the key never leaves your Vercel project
+
+**On your own deployment (key built in)**
+
+- `MONID_API_KEY` stays on the server and never reaches the browser.
+- Visitors need `ACCESS_CODE`, which is checked in constant time and must be at least 12 characters. Each wrong guess waits 1.5 seconds.
+
 ## Notes
 
-- Your key goes from your browser to this app's server route and straight to Monid. It is never stored or logged. "Remember on this device" keeps it in your own browser's local storage.
 - Before applying to anything from X or Telegram, find the same role on the company's own careers page. Real companies don't charge a fee to apply.
 
 Built by [Jaydeep Karale](https://www.jaydeepkarale.com). MIT license.

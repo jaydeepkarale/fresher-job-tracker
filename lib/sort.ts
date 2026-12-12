@@ -56,6 +56,16 @@ const DRIVE = /hiring|fresher|off ?campus|\bintern|graduate|\bbatch\b|walk-?in|d
 const FEE = /(registration|processing|security|training|joining)\s*(fee|charges?|amount|deposit)|refundable|pay\s*(₹|rs\.?|inr)\s*\d+/i;
 const AGENCY = /consultan|recruit|staffing|placement|manpower|hr services|talent solutions|outsourcing/i;
 
+/** Only plain web links from job data; anything else (javascript:, data:, …) is dropped. */
+export function safeUrl(u: unknown): string {
+  try {
+    const url = new URL(String(u ?? ''));
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
 const strip = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 
 /** Experience range like "0-2 Yrs" decides the tab. Anything starting at 3+ years is dropped. */
@@ -130,7 +140,8 @@ export function sortResults(
         const title = strip(String(r.title ?? ''));
         const company = strip(String((naukri ? r.company_name : r.company) ?? ''));
         const posted = String((naukri ? r.posted_at : r.posted_on) ?? '').slice(0, 10);
-        if (!title || !r.url) continue;
+        const url = safeUrl(r.url);
+        if (!title || !url) continue;
         if (posted && posted < cutoff) { dropped.old++; continue; }
         const li = naukri ? null : levelFromLinkedIn(title, strip(String(r.description ?? '')), String(r.seniority ?? ''));
         const experience = naukri ? String(r.experience ?? '') : li!.experience;
@@ -147,15 +158,16 @@ export function sortResults(
           location: strip(String(r.location ?? '')),
           salary: strip(String(r.salary ?? '')),
           source: search.source,
-          url: String(r.url),
+          url,
         });
       } else {
         const text = strip([r.title, r.text].filter(Boolean).join(' — '));
         const posted = String(r.postedAt ?? '').slice(0, 10);
-        if (!text || !r.url) continue;
+        const url = safeUrl(r.url);
+        if (!text || !url) continue;
         if (posted && posted < cutoff) { dropped.old++; continue; }
         if (!DRIVE.test(text)) { dropped.notADrive++; continue; }
-        const key = String(r.url);
+        const key = url;
         if (seen.has(key)) { dropped.duplicate++; continue; }
         seen.add(key);
         const where = search.source === 'Reddit' ? `r/${r.subreddit ?? ''}` : `@${r.author?.handle ?? ''}`;
@@ -168,7 +180,11 @@ export function sortResults(
 }
 
 export function toCSV(jobs: Job[], drives: Drive[]): string {
-  const q = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+  // Quote every cell, and stop spreadsheet apps from treating job text as a formula.
+  const q = (v: string) => {
+    const t = String(v);
+    return `"${(/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`;
+  };
   const lines = [['Tab', 'Matches role', 'Company / where', 'Role / post', 'Experience', 'Location', 'Salary', 'Posted', 'Source', 'Flags', 'Link'].map(q).join(',')];
   for (const j of jobs) lines.push([j.level, j.match ? 'yes' : 'no', j.company, j.title, j.experience, j.location, j.salary, j.posted, j.source, j.flags.join('; '), j.url].map(q).join(','));
   for (const d of drives) lines.push(['Drives', '', d.where, d.text, '', '', '', d.posted, d.where.startsWith('r/') ? 'Reddit' : 'X', d.flags.join('; '), d.url].map(q).join(','));
