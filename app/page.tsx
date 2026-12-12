@@ -261,9 +261,9 @@ export default function Page() {
       )}
 
       <section className="note">
-        <div><h3>Before you apply</h3>Open the company&apos;s own careers page and find the same role there. A real company never charges a registration fee.</div>
-        <div><h3>Run it every morning</h3>Your settings are saved on this device, and jobs you haven&apos;t seen in an earlier run get a NEW tag.</div>
-        <div><h3>Your own copy</h3>The code is open. <a href={REPO} target="_blank" rel="noreferrer">Deploy it to Vercel for free</a> with your own key.</div>
+        <div><h2>Before you apply</h2>Open the company&apos;s own careers page and find the same role there. A real company never charges a registration fee.</div>
+        <div><h2>Run it every morning</h2>Your settings are saved on this device, and jobs you haven&apos;t seen in an earlier run get a NEW tag.</div>
+        <div><h2>Your own copy</h2>The code is open. <a href={REPO} target="_blank" rel="noreferrer">Deploy it to Vercel for free</a> with your own key.</div>
       </section>
 
       <footer>

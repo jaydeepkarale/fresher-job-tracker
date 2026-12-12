@@ -7,9 +7,16 @@ const serif = IBM_Plex_Serif({ subsets: ['latin'], weight: ['600', '700'], varia
 const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['500', '600'], variable: '--f-mono' });
 const pen = Caveat({ subsets: ['latin'], weight: ['700'], variable: '--f-pen' });
 
+const title = 'Job tracker for freshers and juniors';
+const description = 'X, Reddit, LinkedIn and Naukri in one list, sorted by level, old listings thrown out. Bring your own Monid key.';
+
 export const metadata: Metadata = {
-  title: 'Job tracker for freshers and juniors',
-  description: 'X, Reddit, LinkedIn and Naukri in one list, sorted by level, old listings thrown out. Bring your own Monid key.',
+  metadataBase: new URL('https://tracker.jaydeepkarale.com'),
+  title,
+  description,
+  alternates: { canonical: '/' },
+  openGraph: { type: 'website', url: '/', siteName: 'Job tracker', title, description, locale: 'en_IN' },
+  twitter: { card: 'summary_large_image', title, description, creator: '@_jaydeepkarale' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
