@@ -42,6 +42,8 @@ That's all you need. Visitors paste their own Monid key in the page.
 
 The page then asks for the access code instead of a key. Without the code, nobody else can spend your balance.
 
+The app serves `/sitemap.xml`, `/robots.txt` and its link previews using your Vercel production domain. To use a different address, set `SITE_URL` (for example `https://jobs.example.com`).
+
 ## Run it locally
 
 ```bash

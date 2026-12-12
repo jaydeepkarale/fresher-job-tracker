@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
+import { siteUrl } from '@/lib/site.ts';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: 'https://tracker.jaydeepkarale.com/', changeFrequency: 'monthly', priority: 1 }];
+  return [{ url: `${siteUrl()}/`, changeFrequency: 'monthly', priority: 1 }];
 }
