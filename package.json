@@ -1,0 +1,24 @@
+{
+  "name": "fresher-job-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Freshers and juniors job tracker: X, Reddit, LinkedIn and Naukri in one list, via Monid.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test lib/*.test.ts"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "typescript": "^5.9.3"
+  }
+}
