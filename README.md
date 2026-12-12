@@ -38,7 +38,7 @@ That's all you need. Visitors paste their own Monid key in the page.
 **Want your own key built in?** In your Vercel project, add two environment variables:
 
 - `MONID_API_KEY`: your key from [app.monid.ai](https://app.monid.ai/access/api-keys)
-- `ACCESS_CODE`: a password of at least 12 characters (shorter codes switch the server key off)
+- `ACCESS_CODE`: a random password of at least 12 characters (shorter codes switch the server key off). Don't pick a word or a name: let a password manager generate one, or run `openssl rand -base64 18`.
 
 The page then asks for the access code instead of a key. Without the code, nobody else can spend your balance.
 
@@ -69,6 +69,8 @@ npm test        # sorting tests on saved real results
 
 - `MONID_API_KEY` stays on the server and never reaches the browser.
 - Visitors need `ACCESS_CODE`, which is checked in constant time and must be at least 12 characters. Each wrong guess waits 1.5 seconds.
+- After 5 different wrong codes from one visitor, or 30 from everyone, the server stops checking codes for 15 minutes, so the code can't be guessed by sending many requests at once. The same wrong code sent again doesn't count, so a typo won't lock you out. During a lockout you can still paste your Monid key directly.
+- These counts are kept in the server's memory, one count per running instance. For a hard limit across all instances, add a Vercel Firewall rule: in your project, open **Firewall → Configure → Add rule**, set **Request Path** starts with `/api/run` and **Request Header** `x-access-code` exists, then choose **Rate Limit** with 60 requests per 60 seconds by IP.
 
 ## Notes
 

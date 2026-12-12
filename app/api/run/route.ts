@@ -7,6 +7,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { ENDPOINTS } from '@/lib/searches.ts';
 import { serverKeyEnabled } from '@/lib/serverKey.ts';
+import { Attempts, clientIp } from '@/lib/attempts.ts';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -16,16 +17,26 @@ const ALLOWED = new Set(Object.values(ENDPOINTS).map((e) => `${e.provider} ${e.e
 const DONE = new Set(['COMPLETED', 'FAILED', 'BLOCKED', 'STOPPED', 'TIMED_OUT']);
 const RUN_ID = /^[A-Za-z0-9_-]{10,64}$/;
 
+const attempts = new Attempts();
 const digest = (s: string) => createHash('sha256').update(s).digest();
 
 /** The visitor's own key, or this deployment's key if they gave the right access code. */
-async function pickKey(req: Request): Promise<{ key: string; error?: string }> {
+async function pickKey(req: Request): Promise<{ key: string; error?: string; status?: number }> {
   const own = req.headers.get('x-monid-key')?.trim();
   if (own) return { key: own };
   const given = req.headers.get('x-access-code');
   if (given && serverKeyEnabled()) {
+    // Too many wrong codes, from this visitor or from everyone: stop checking for a while.
+    const ip = clientIp(req);
+    const wait = attempts.blocked(ip);
+    if (wait) return { key: '', status: 429, error: `Too many wrong access codes. Try again in ${wait} minute${wait === 1 ? '' : 's'}.` };
     // Same-time comparison, and a pause on a wrong code, so guessing is slow.
-    if (timingSafeEqual(digest(given), digest(process.env.ACCESS_CODE!))) return { key: process.env.MONID_API_KEY! };
+    const hash = digest(given);
+    if (timingSafeEqual(hash, digest(process.env.ACCESS_CODE!))) {
+      attempts.succeed(ip);
+      return { key: process.env.MONID_API_KEY! };
+    }
+    attempts.fail(ip, hash.toString('hex'));
     await new Promise((r) => setTimeout(r, 1500));
     return { key: '', error: 'Wrong access code.' };
   }
@@ -74,8 +85,8 @@ async function poll(runId: string, headers: Record<string, string>, ms: number) 
 }
 
 export async function POST(req: Request) {
-  const { key, error } = await pickKey(req);
-  if (!key) return Response.json({ error }, { status: 401 });
+  const { key, error, status } = await pickKey(req);
+  if (!key) return Response.json({ error }, { status: status ?? 401 });
   const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
 
   let p: { provider?: string; endpoint?: string; body?: Record<string, unknown>; runId?: string };
