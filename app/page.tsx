@@ -182,7 +182,6 @@ export default function Page() {
 
   return (
     <main className="wrap">
-      <div className="kicker">Freshers + juniors · India · X, Reddit, LinkedIn, Naukri</div>
       <h1>Job tracker for <span className="hl">freshers and juniors</span></h1>
       <p className="lede">
         One run checks 4 sources, keeps the jobs that match your role, sorts them by experience level, throws out anything older than 30 days and flags fee-charging &quot;drives&quot;.
