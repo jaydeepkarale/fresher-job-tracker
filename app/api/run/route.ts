@@ -98,7 +98,7 @@ export async function POST(req: Request) {
   }
 
   if (!p.provider || !p.endpoint || !ALLOWED.has(`${p.provider} ${p.endpoint}`))
-    return Response.json({ error: 'This app only runs its own 4 searches.' }, { status: 400 });
+    return Response.json({ error: 'This app only runs its own searches.' }, { status: 400 });
 
   const res = await fetch(`${API}/run`, {
     method: 'POST',

@@ -83,3 +83,17 @@ footer { margin-top: 40px; font-family: var(--f-mono), monospace; font-size: 12.
   .form { grid-template-columns: 1fr; }
   .keyrow { grid-template-columns: 1fr; }
 }
+
+/* Interview prep */
+.prep { padding: 22px; }
+.prep-start { display: grid; gap: 12px; justify-items: start; max-width: 640px; }
+.prep-start h2 { font-family: var(--f-serif), serif; font-size: 24px; }
+.prep-start p { color: var(--muted); }
+.prep-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.run.small { padding: 8px 16px; font-size: 14px; box-shadow: 2px 2px 0 var(--ink); }
+.posts { display: grid; gap: 14px; margin-top: 18px; }
+.post { border: 1.5px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--paper); }
+.post-meta { font-family: var(--f-mono), monospace; font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.post h3 { font-size: 17px; margin: 6px 0 8px; }
+.post h3 a { color: var(--ink); }
+.excerpt { white-space: pre-line; font-size: 14px; line-height: 1.5; max-height: 220px; overflow-y: auto; }

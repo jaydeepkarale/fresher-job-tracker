@@ -9,6 +9,7 @@ One run checks **X, Reddit, LinkedIn and Naukri** for jobs and off-campus drives
 - flags posts that mention a **registration fee** and listings from **recruiting agencies**
 - tags jobs you haven't seen in an earlier run as **NEW**
 - exports everything to CSV
+- **Interview prep**: one button finds recent interview experiences on Reddit for your role and the top 3 companies in your results, then gives you a copy-paste bundle with a prompt for Claude, ChatGPT or any AI to pull out the questions (technical, scenario-based, behavioural), write answers from your resume and make a 7-day study plan. Free.
 
 A run is 9 searches and costs about **0.2 cents**. X and Reddit are on Monid's free tier.
 
@@ -24,10 +25,14 @@ The searches go through [Monid](https://monid.ai), which gives one API for hundr
 | Reddit | Drive dates, rounds, people who sat them | `sft /free/reddit/search` | free |
 | LinkedIn | Your role in your city, last month, with full descriptions (2 pages) | `crawl4ai /linkedin/jobs` | ~$0.00013 per search |
 | Naukri | Your role in your city, with experience range and salary | `everyinfra /naukri/search` | ~$0.0014 per 50 jobs |
+| Reddit posts | Interview prep: the text of up to 12 interview-experience posts | `sft /free/reddit/post` | free |
+
+Monid's free tier allows 50 calls an hour per key. A job run uses 6 of them and interview prep about 17.
 
 - `lib/searches.ts`: which searches run, from your role, city and levels
 - `lib/sort.ts`: the sorting, filtering and flags
-- `app/api/run/route.ts`: one server route that calls Monid. It only allows the 4 endpoints above and stores nothing.
+- `lib/prep.ts`: interview prep searches, post picking, the AI prompt and its CSV
+- `app/api/run/route.ts`: one server route that calls Monid. It only allows the 5 endpoints above and stores nothing.
 
 ## Deploy your own (free)
 
@@ -57,7 +62,7 @@ npm test        # sorting tests on saved real results
 **On the hosted site (bring your own key)**
 
 - The key goes from your browser over HTTPS to this app's one server route, which passes it to Monid for that search. It is never written to a database, file or log. The only log line per search is the endpoint, status and cost.
-- The route only runs the 4 searches above, each capped at 2 cents with Monid's `maxCost`, so it can't be used to run anything else with your key.
+- The route only runs the 5 endpoints above, each capped at 2 cents with Monid's `maxCost`, so it can't be used to run anything else with your key.
 - "Remember on this device" is off by default. When on, the key sits in your own browser's local storage.
 - The page sends a Content-Security-Policy that blocks outside scripts, framing and any connection except to this site. That way nothing injected into the page could send your key elsewhere.
 - Job and post links from LinkedIn, Naukri, X and Reddit are accepted only if they are plain `http(s)` links. CSV cells that start with `=`, `+`, `-` or `@` are escaped, so a job title can't become a spreadsheet formula.
