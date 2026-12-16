@@ -148,7 +148,7 @@ const LISTY = /\btop \d+|\d+\+? (most|common|essential|must)|playbook|guide\b|ch
 const ASKING = /what should i expect|any tips|coming up|need help|how to prepare/i;
 const OFF_TOPIC = /\boffer\b|joining|onboard|bench(ing|ers)?\b|\bppo\b|stipend|\bctc\b|\blpa\b|salary|salaries|compensation|package|hike|layoff|notice period|work culture|is .* good (company|to)/i;
 /** "Got the offer", "2026 batch?", "when is onboarding": about joining, not about the interview. */
-const JOINING = /\boffer\b|onboard|\bloi\b|letter of intent|\bbatch\b|joining|internship|placed|bench(ing|ers)?\b|stipend|package/i;
+const JOINING = /\boffer\b|onboard|\bloi\b|letter of intent|\bbatch\b|joining|internship|placed|bench(ing|ers)?\b|stipend|package|shortlist(ed|ing)?\b|placement query|\bquery\b/i;
 const ABOUT_PROCESS = /interview|hackathon|\brounds?\b|process|assessment|\boa\b|\btest\b|question|asked|selection/i;
 const ANNOUNCEMENT = /happy to (join|share|announce)|excited to (join|share|announce)|thrilled to|new beginnings|congratulat|posted on/i;
 const NOT_AN_INTERVIEW = /we('re| are) hiring|\bour\b.{0,30}\bhiring\b|hiring (cycle|drive|update)|open roles|openings|how to hire|how to pass|jobs in|\$\d|salary|compensation|\bctc\b/i;
@@ -258,7 +258,7 @@ export function fetchRequests(urls: string[]) {
 }
 
 const BLOCKED = /let.s make sure it.s you|prove your humanity|i'?m not a robot|verify you are (a )?human|security check|sign in to (view|see)|join linkedin to/i;
-const SELLER = /interview bundles?|handbooks?\b|enrol+ (now|today)|join (my|our) (course|cohort|bootcamp)|use code|\d+% off|answers to all \d+ questions|full answers for all|mindmajix|bootcamp/i;
+const SELLER = /interview bundles?|handbooks?\b|enrol+ (now|today)|join (my|our) (course|cohort|bootcamp)|use code|\d+% off|answers to all \d+ questions|full answers for all|mindmajix|bootcamp|our free\b|try our\b|our (ai )?(agent|tool|app|platform) (at|on|here)/i;
 
 /** Strips ads, menus and comment-sorting clutter so the AI gets the interview and the replies. */
 export function cleanText(source: PrepSource, raw: string): string {
@@ -326,11 +326,27 @@ export function roleMentioned(text: string, role: string): boolean {
 /** The finished prep: pages read in full, plus snippets for the pages that couldn't be read. */
 export function buildPrep(t: PrepTarget, pages: ReturnType<typeof pickPages>, byUrl: Map<string, unknown>) {
   const posts = pages.read.map((c) => toPrepPost(byUrl.get(c.url), c, t.company, t.role)).filter((x): x is PrepPost => !!x);
-  const read = new Set(posts.map((p) => p.url));
+  const read = new Set(posts.map((p) => p.url)); // a page dropped as all-repeats still isn't shown as a snippet
   const order = { role: 0, all: 1, company: 2, other: 3 };
   posts.sort((a, b) => order[a.group ?? 'role'] - order[b.group ?? 'role']);
+  // Glassdoor shows the same review on a company's page and its role pages: keep it once.
+  const seenReviews = new Set<string>();
+  const kept = posts.filter((p) => {
+    if (p.source !== 'Glassdoor') return true;
+    const reviews = p.excerpt.split(/\n(?=[^\n]+ Interview\n)/);
+    const fresh = reviews.filter((r) => {
+      const body = r.split('\n').reduce((a, b) => (b.length > a.length ? b : a), '');
+      const key = lower(body).replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 120);
+      if (body.length < 60) return true;
+      if (seenReviews.has(key)) return false;
+      seenReviews.add(key);
+      return true;
+    });
+    p.excerpt = fresh.join('\n');
+    return fresh.some((r) => r.length > 120);
+  });
   return {
-    posts,
+    posts: kept,
     snippets: pages.snippets.filter((c) => !read.has(c.url)).map((c) => ({ url: c.url, title: c.title, snippet: c.snippet })),
     videos: pages.videos.map((c) => ({ url: c.url, title: c.title })),
   };

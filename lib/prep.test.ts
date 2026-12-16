@@ -98,7 +98,7 @@ test('company run: reads Glassdoor and company-wide pages, skips job ads and the
   const urls = read.map((c) => c.url);
   assert.ok(urls.some((u) => /glassdoor\.com\/Interview\/Prodapt-Solutions-Interview-Questions/.test(u)));
   assert.ok(urls.some((u) => /ambitionbox\.com\/interviews\/prodapt-solutions-interview-questions/.test(u)));
-  assert.ok(read.filter((c) => c.source === 'Reddit').length >= 4);
+  assert.ok(read.filter((c) => c.source === 'Reddit').length >= 3);
   assert.ok(!urls.some((u) => /\/jobs\/|\/in\/|\/company\/|\/posts\/prodapt_/.test(u)), urls.join('\n'));
   assert.ok(read.every((c) => /prodapt/i.test(c.title + c.url + c.snippet)));
 });
@@ -174,4 +174,26 @@ test('AmbitionBox company page: labelled all roles, clutter removed, more room',
   assert.ok(post.excerpt.length > 3500);
   assert.match(toPrepText(fde, [post]), /"Prodapt, all roles"/);
   assert.equal(groupSummary(fde, [post]), '0 about FDE at Prodapt · 1 for all roles there');
+});
+
+test('skips shortlisting and placement-query threads', () => {
+  const r = (title: string, i: number) => ({ title, url: `https://www.reddit.com/r/x/comments/q${i}/y`, snippet: '' });
+  const output = { results: [r('shortlisting for Axa global, Prodapt, Dassault System?', 1), r('Prodapt placement Query : r/Vit', 2), r('Prodapt shortlisting process and interview rounds', 3)] };
+  const p = pickPages([{ search: prepSearches(fde)[0], output }], 'Prodapt');
+  assert.deepEqual(p.read.map((c) => c.url.match(/q\d/)?.[0]), ['q3']);
+});
+
+test('a Glassdoor review on two pages is kept once; a tool plug is flagged', () => {
+  const review = 'The selection process consisted of a hackathon followed by a technical interview and an HR interview, with SQL and Java.';
+  const page = (date: string, extra: string) => `Skip to content\n### Software Engineer Interview\n${date}\nAccepted offer\n${review}\n### Software Developer Interview\n17 Aug 2026\n${extra}`;
+  const gd = (url: string, text: string) => ({ url, title: 'Prodapt Interview', snippet: '', source: 'Glassdoor' as const, score: 0, text });
+  const a = gd('https://www.glassdoor.com/Interview/Prodapt-Solutions-Interview-Questions-E518979.htm', page('Aug 31, 2026', 'I cleared the online test and the hackathon, then a technical round on AI and resume projects, then HR.'.padEnd(200, '.')));
+  const b = gd('https://www.glassdoor.co.in/Interview/Prodapt-Solutions-Software-Developer-Interview-Questions-EI_IE518979.0,17_KO18,36.htm', page('31 Aug 2026', 'The assessment had aptitude, reasoning and verbal MCQs and one medium to hard programming question.'.padEnd(200, '.')));
+  const by = new Map([[a.url, { text: a.text.repeat(1) }], [b.url, { text: b.text }]]);
+  const { posts } = buildPrep(fde, { read: [a, b], snippets: [], videos: [] }, by as Map<string, unknown>);
+  const all = posts.map((p) => p.excerpt).join('\n');
+  assert.equal(all.split('The selection process').length - 1, 1);
+  assert.match(all, /aptitude, reasoning/);
+  const li = toPrepPost({ text: 'Wrapped up a five-week FDE interview loop. '.repeat(10) + 'To practise it, our free AI agent at AgileWOW gives a scorecard' }, { url: 'https://www.linkedin.com/posts/x', title: 'FDE interview', snippet: '', source: 'LinkedIn', score: 0 }, 'Prodapt', fde.role)!;
+  assert.equal(li.seller, true);
 });
