@@ -6,6 +6,7 @@
 // POST { runId }                     checks on a search that is still running
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { ENDPOINTS } from '@/lib/searches.ts';
+import { PREP_HOSTS } from '@/lib/prep.ts';
 import { serverKeyEnabled } from '@/lib/serverKey.ts';
 import { Attempts, clientIp } from '@/lib/attempts.ts';
 
@@ -18,6 +19,25 @@ const DONE = new Set(['COMPLETED', 'FAILED', 'BLOCKED', 'STOPPED', 'TIMED_OUT'])
 const RUN_ID = /^[A-Za-z0-9_-]{10,64}$/;
 
 const attempts = new Attempts();
+
+const hostOk = (u: unknown) => {
+  try { const h = new URL(String(u)).hostname.replace(/^www\./, ''); return PREP_HOSTS.some((d) => h === d || h.endsWith(`.${d}`)); }
+  catch { return false; }
+};
+
+/** Interview prep may only search and read the sites it lists, not the whole web. */
+function prepAllowed(endpoint: string, body: any, query: any): boolean {
+  if (endpoint === ENDPOINTS.webSearch.endpoint) {
+    const d = String(query?.include_domains ?? '');
+    return !!d && d.split(',').every((x) => PREP_HOSTS.includes(x.trim()));
+  }
+  if (endpoint === ENDPOINTS.webFetch.endpoint)
+    return Array.isArray(body?.urls) && body.urls.length > 0 && body.urls.length <= 10 && body.urls.every(hostOk);
+  return true;
+}
+
+const flat = (q: unknown) => !!q && typeof q === 'object' && !Array.isArray(q)
+  && Object.values(q as object).every((v) => ['string', 'number', 'boolean'].includes(typeof v));
 const digest = (s: string) => createHash('sha256').update(s).digest();
 
 /** The visitor's own key, or this deployment's key if they gave the right access code. */
@@ -89,7 +109,7 @@ export async function POST(req: Request) {
   if (!key) return Response.json({ error }, { status: status ?? 401 });
   const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
 
-  let p: { provider?: string; endpoint?: string; body?: Record<string, unknown>; runId?: string };
+  let p: { provider?: string; endpoint?: string; body?: Record<string, unknown>; query?: Record<string, unknown>; runId?: string };
   try { p = await req.json(); } catch { return Response.json({ error: 'Bad request.' }, { status: 400 }); }
 
   if (p.runId) {
@@ -99,11 +119,13 @@ export async function POST(req: Request) {
 
   if (!p.provider || !p.endpoint || !ALLOWED.has(`${p.provider} ${p.endpoint}`))
     return Response.json({ error: 'This app only runs its own searches.' }, { status: 400 });
+  if ((p.query !== undefined && !flat(p.query)) || !prepAllowed(p.endpoint, p.body, p.query))
+    return Response.json({ error: 'This app only runs its own searches.' }, { status: 400 });
 
   const res = await fetch(`${API}/run`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ provider: p.provider, endpoint: p.endpoint, input: { body: p.body ?? {} }, maxCost: 0.02, tag: 'job-tracker' }),
+    body: JSON.stringify({ provider: p.provider, endpoint: p.endpoint, input: { body: p.body ?? {}, ...(p.query ? { queryParams: p.query } : {}) }, maxCost: 0.02, tag: 'job-tracker' }),
   });
   const run: any = await res.json().catch(() => ({}));
 

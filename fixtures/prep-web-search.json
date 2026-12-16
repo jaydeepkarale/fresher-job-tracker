@@ -1,0 +1,382 @@
+{
+ "Reddit": {
+  "query": "x",
+  "results": [
+   {
+    "position": 1,
+    "site_name": "www.reddit.com",
+    "snippet": "No coding questions were asked. ALL ML System design and questions on choices and tradeoffs. Started with Design a RAG for pdfs which has Line charts, Stock ...",
+    "title": "Interview experience: AI Engineer (2-6 YOE), my YOE-4 ...",
+    "url": "https://www.reddit.com/r/learnmachinelearning/comments/1u8idgy/interview_experience_ai_engineer_26_yoe_my_yoe4/"
+   },
+   {
+    "position": 1,
+    "site_name": "reddit.com",
+    "snippet": "small LM? context compression, prompt compression, diff? how would you implement PII and masking in your LLM system.\n4) I had a computer vision project mentioned on my resume, so this question was a",
+    "title": "Interview exp: AI Engineer (2-6 YOE), my YOE-4 years. Product+Service based company",
+    "url": "https://reddit.com/r/developersIndia/comments/1u85pev/interview_exp_ai_engineer_26_yoe_my_yoe4_years"
+   },
+   {
+    "position": 2,
+    "site_name": "reddit.com",
+    "snippet": "basic python coding + famous DSA array , string questions\nFocus on AI agents and scenario based question +FastAPI\nPrep for RAG but they won't be asking\nFOCUS More on Latency,",
+    "title": "ZS Associates BTSA - AI Engineer interview coming up. What questions should I expect?",
+    "url": "https://reddit.com/r/interviewpreparations/comments/1wpqlfz/zs_associates_btsa_ai_engineer_interview_coming"
+   },
+   {
+    "position": 3,
+    "site_name": "reddit.com",
+    "snippet": "react patterns, context limitations and workarounds, protection against injections, guardrails, agent design patterns, which models do what best, economic model selection, thinking vs",
+    "title": "I have an interview for AI engineer position",
+    "url": "https://reddit.com/r/developersPak/comments/1uhsqkp/i_have_an_interview_for_ai_engineer_position"
+   },
+   {
+    "position": 4,
+    "site_name": "reddit.com",
+    "snippet": "RAG concepts, project discussions, I was also given some PDFs, told to create a small RAG as the interview task, they said i can use any ai tool for coding, they usually want to see if you know the",
+    "title": "What are people asking for Gen AI interviews? What are the topics mainly?",
+    "url": "https://reddit.com/r/developersIndia/comments/1vwsffd/what_are_people_asking_for_gen_ai_interviews_what"
+   },
+   {
+    "position": 5,
+    "site_name": "reddit.com",
+    "snippet": "a basic RAG pipeline?\n• Why might a RAG system retrieve irrelevant information?\n• How would you improve retrieval quality?\n• How would you validate an LLM response?\nWhat surprised me was",
+    "title": "10 GenAI interview questions I was actually asked",
+    "url": "https://reddit.com/r/MachineLearningAndAI/comments/1w7b595/10_genai_interview_questions_i_was_actually_asked"
+   },
+   {
+    "position": 6,
+    "site_name": "reddit.com",
+    "snippet": "briefly explain\n\\- follow up ques on ai agent and explained above\n\\- RAG 2-3 ques, hallucination, embedding\n\\- MCP\n\\- python basics, list/dict, decorators/generators\n\\- few resume questions",
+    "title": "Anyone interviewed recently for a Generative AI / Agentic AI  Custom Software Engineer role? What should I expect? (  5 - 6 years)",
+    "url": "https://reddit.com/r/accenture_india/comments/1vtj45r/anyone_interviewed_recently_for_a_generative_ai"
+   },
+   {
+    "position": 7,
+    "site_name": "reddit.com",
+    "snippet": "each layer to update parameters, and discuss edge cases like vanishing or exploding gradients.\n​Normalization Techniques: Clearly differentiate between Batch Normalization (normalizing across",
+    "title": "What is the AI engineer technical interview like?",
+    "url": "https://reddit.com/r/JordanDev/comments/1vua5g5/what_is_the_ai_engineer_technical_interview_like"
+   },
+   {
+    "position": 8,
+    "site_name": "www.reddit.com",
+    "snippet": "How ecom website like amazon handles semantic, exact keyword, and hybrid queries. how query routing takes place, how would you handle sentiment/intent of query( ...",
+    "title": "Interview experience: AI Engineer (2-6 YOE), my YOE-4 ...",
+    "url": "https://www.reddit.com/r/learnmachinelearning/comments/1u8idgy/interview_experience_ai_engineer_26_yoe_my_yoe4/"
+   },
+   {
+    "position": 9,
+    "site_name": "reddit.com",
+    "snippet": "architectures, large language model fine-tuning, and experience with frameworks like TensorFlow or PyTorch. Behaviorally, they'll likely assess your ability to lead projects, mentor junior",
+    "title": "What technical/behavioral questions would you expect for this GenAI Engineer / Technical Lead role?",
+    "url": "https://reddit.com/r/cscareerquestions/comments/1wkh789/what_technicalbehavioral_questions_would_you"
+   }
+  ],
+  "page": 0
+ },
+ "LinkedIn": {
+  "query": "x",
+  "results": [
+   {
+    "position": 1,
+    "site_name": "www.linkedin.com",
+    "snippet": "The resume-driven questions especially show why engineers need to understand the reasoning behind every architecture and technology choice.",
+    "title": "Interview experience — AI/ML Engineer, Deloitte India",
+    "url": "https://www.linkedin.com/posts/v-chandra-sekhar_interview-experience-aiml-engineer-deloitte-activity-7513786500334129152-Atbm"
+   },
+   {
+    "position": 1,
+    "site_name": "linkedin.com",
+    "snippet": "do you determine the optimal Top-K value for retrieval? What happens if you increase or decrease it? 4. How do you implement Human-in-the-Loop in LangGraph? Explain how you pause and resume agent",
+    "title": "Interview questions — AI Engineer, PwC",
+    "url": "https://linkedin.com/feed/update/urn:li:activity:7531663279274745857"
+   },
+   {
+    "position": 2,
+    "site_name": "www.linkedin.com",
+    "snippet": "Top Questions for AI Interview Candidates · Questions for Engineering Interviewers · Building Machine Learning Models Using LLMs · How to Scale AI Beyond Pilot ...",
+    "title": "AI/ML Interview Prep: 12-Point Playbook for Engineers",
+    "url": "https://www.linkedin.com/posts/himanshu-singhvi-50155721_aiml-interview-questions-set1-activity-7498029150566498305-QYfs"
+   },
+   {
+    "position": 3,
+    "site_name": "linkedin.com",
+    "snippet": "or top-p? → Why do LLMs hallucinate, and how can you reduce it? → How do tokens affect context, cost, and latency? → When should you fine-tune instead of prompting? 🔹 2. RAG Systems → How do you",
+    "title": "AI Engineering interviews are changing.",
+    "url": "https://linkedin.com/feed/update/urn:li:activity:7516476460254257155"
+   },
+   {
+    "position": 4,
+    "site_name": "linkedin.com",
+    "snippet": "and measure whether it actually helped 2. Handle tables and code blocks without losing context 3. Stop semantic search degradation as vector database scales 4. Design multi-tenant RAG where",
+    "title": "#aiengineering #interviewprep #rag #llm #aiagents #techcareers #machinelearning #systemdesign",
+    "url": "https://linkedin.com/feed/update/urn:li:share:7535587689320837122"
+   },
+   {
+    "position": 5,
+    "site_name": "linkedin.com",
+    "snippet": "base containing instructions designed to manipulate the AI. How would you secure your RAG pipeline? 9. LLM Model Selection You can choose between a large model and a smaller, cheaper model. How would",
+    "title": "12 Real-Time AI Interview Questions for ₹50-60 LPA Jobs",
+    "url": "https://linkedin.com/posts/swastika-p-66b437172_190-real-time-ai-interview-questions-answers-activity-7519355271568125952-6oj8"
+   },
+   {
+    "position": 6,
+    "site_name": "linkedin.com",
+    "snippet": "are Context Recall, Context Precision, Faithfulness, Answer Relevancy, Hallucination Detection, and Latency. Tools like RAGAS, DeepEval, LangSmith, and Phoenix help monitor the entire pipeline.",
+    "title": "10 AI Interview Questions for RAG Systems and AI Agents",
+    "url": "https://linkedin.com/posts/himanshuai_10-most-asked-ai-interview-questions-2026-activity-7472655800012787712-uh4-"
+   },
+   {
+    "position": 7,
+    "site_name": "linkedin.com",
+    "snippet": "your answer around the intersection of Systems Engineering and Applied AI Research:\n1. The Determinism Gap: Highlight your interest in turning probabilistic LLM outputs into deterministic",
+    "title": "Agentic AI and Conversational AI Interview Patterns",
+    "url": "https://linkedin.com/pulse/agentic-ai-conversational-interview-patterns-narayanan-palani--umuwe"
+   },
+   {
+    "position": 8,
+    "site_name": "linkedin.com",
+    "snippet": "the ReAct pattern, and why interleave reasoning with actions instead of planning everything upfront - How do you handle a task where the plan needs to change mid-execution based on a tool's result",
+    "title": "AI Agent Interview Questions and Answers for Engineers",
+    "url": "https://linkedin.com/posts/chehak-k-99a1a32b0_aiengineering-agenticai-llm-activity-7504922013497696256-ROBs"
+   },
+   {
+    "position": 9,
+    "site_name": "linkedin.com",
+    "snippet": "What is the difference between stemming and lemmatization? When would you prefer one over the other? 5. Explain the Transformer architecture and the role of self-attention. 6. What is RAG, and why do",
+    "title": "Interview Experience — AI/ML Engineer, Accenture",
+    "url": "https://linkedin.com/feed/update/urn:li:activity:7528279518692741120"
+   }
+  ],
+  "page": 0
+ },
+ "YouTube": {
+  "query": "x",
+  "results": [
+   {
+    "position": 1,
+    "site_name": "www.youtube.com",
+    "snippet": "Hey everyone, In this video, we are going to talk about my interview experience in 2026. How AI is changing the interview of software developers., ...",
+    "title": "My Interview Experience for Principal Engineer",
+    "url": "https://www.youtube.com/watch?v=aV6bvbxYF9g"
+   },
+   {
+    "position": 2,
+    "site_name": "www.youtube.com",
+    "snippet": "Practice these 10 real AI Engineer interview questions (GenAI + Agentic AI) that are being asked in 2026. Learn how to structure strong answers on ...",
+    "title": "Practice These 10 Questions for Your Next AI Engineer ...",
+    "url": "https://www.youtube.com/watch?v=lDTcqrg5p-o"
+   },
+   {
+    "position": 3,
+    "site_name": "www.youtube.com",
+    "snippet": "What's better? LLMs or Agents? This is a real interview question from a big tech company, asked to a candidate in their technical interview round.",
+    "title": "AI Interview #1 - LLMs vs. Agents with @aloo_explains",
+    "url": "https://www.youtube.com/watch?v=d-98DZZrS7M"
+   },
+   {
+    "position": 1,
+    "site_name": "youtube.com",
+    "snippet": "three formulas here. The interviewer wants one rule the one line answer the metric the embedding model was trained with and once vectors are normalized to length one all three give the same",
+    "title": "AI Engineer Interview Questions (The Follow-Ups Fail You)",
+    "url": "https://youtube.com/watch?v=QeW87p7vLqk"
+   },
+   {
+    "position": 2,
+    "site_name": "youtube.com",
+    "snippet": "about tell me about any end-to-end project, they will be asking, \"Can you tell me about yourself?\" And once you introduce, they want to know more about your end-to-end project. So, most of the",
+    "title": "AI Engineer Interview: Enterprise RAG System Design Questions and Answers",
+    "url": "https://youtube.com/watch?v=_N-ixJas000"
+   },
+   {
+    "position": 3,
+    "site_name": "youtube.com",
+    "snippet": "your generative AI problems. Now, in this case, what I will recommend is to do a minute research on what company you're applying for and see what use cases they might have already done. What I would",
+    "title": "Practice These 10 Questions for Your Next AI Engineer Interview Thank Me Later",
+    "url": "https://youtube.com/watch?v=lDTcqrg5p-o"
+   },
+   {
+    "position": 4,
+    "site_name": "youtube.com",
+    "snippet": "in this way prepares you for a lot of follow-up questions, which is where it actually matters in interviews. Key part that I said in the beginning though, because you guys are mastering how to",
+    "title": "10 Essential AI Engineering Questions, with Answers!",
+    "url": "https://youtube.com/watch?v=8ZwCEZBRusc"
+   },
+   {
+    "position": 5,
+    "site_name": "youtube.com",
+    "snippet": "Preparing for AI Engineer interviews? This video breaks preparation into five areas: LLM concepts, coding, AI system design, evaluation, and explaining the decisions you made in real projects.\n\nFor",
+    "title": "AI Engineer Interviews: 5 Areas to Prepare (With Real Examples)",
+    "url": "https://youtube.com/watch?t=10s&v=R1643i27GjM"
+   },
+   {
+    "position": 6,
+    "site_name": "youtube.com",
+    "snippet": "definition of rag and any project that you have made. Okay. So question maybe uh framed like what is rag? Okay. Retriever augmented generation system and when would you use it over finetuning? Very",
+    "title": "How to Crack AI Engineer & LLM Interviews | Complete Guide",
+    "url": "https://youtube.com/watch?v=AVBHrGCJP6Y"
+   },
+   {
+    "position": 7,
+    "site_name": "www.youtube.com",
+    "snippet": "10 Essential AI Engineering Questions, with Answers! · 25 Most Asked Generative AI Interview Questions Answered with Examples (Hindi).",
+    "title": "Top Questions and Answers to Crack AI Job Interviews",
+    "url": "https://www.youtube.com/watch?v=jHrM0uUMxdg"
+   }
+  ],
+  "page": 0
+ },
+ "Glassdoor": {
+  "query": "x",
+  "results": [
+   {
+    "position": 1,
+    "site_name": "www.glassdoor.com",
+    "snippet": "Candidates applying for AI Engineer roles take an average of 15 days to get hired, when considering 21 user submitted interviews for this role. To compare, the ...",
+    "title": "IBM AI Engineer Interview Experience & Questions",
+    "url": "https://www.glassdoor.com/Interview/IBM-AI-Engineer-Interview-Questions-EI_IE354.0,3_KO4,15.htm"
+   },
+   {
+    "position": 2,
+    "site_name": "www.glassdoor.com",
+    "snippet": "Processes vary by role, from a brief recruiter and manager screen to several rounds with technical tests, case studies, or behavioral interviews.",
+    "title": "Lenovo AI Engineer Interview Experience & Questions",
+    "url": "https://www.glassdoor.com/Interview/Lenovo-AI-Engineer-Interview-Questions-EI_IE8034.0,6_KO7,18.htm"
+   },
+   {
+    "position": 3,
+    "site_name": "www.glassdoor.com",
+    "snippet": "1. Phone interview with recruiter. 2. Phone interview with hiring manager. 3. Full loop consisting of five interviews: behavioral, LeetCode coding, SDE system ...",
+    "title": "Meta AI Engineer Interview Experience & Questions",
+    "url": "https://www.glassdoor.com/Interview/Meta-AI-Engineer-Interview-Questions-EI_IE40772.0,4_KO5,16.htm"
+   },
+   {
+    "position": 1,
+    "site_name": "glassdoor.co.in",
+    "snippet": "for AI engineer role , payroll is zensar technologies.Can anyone suggest anything what can i expect the level of interview?? I have 6.8 yes total exp and 2 years for GenAI and Agentic AI",
+    "title": "Tomorrow i have client round with Cisco for AI engineer role , payroll is zensar technologies.Can anyone suggest anything what can i expect the level of interview?? I have 6.8 yes total exp and 2 years for GenAI and Agentic AI",
+    "url": "https://glassdoor.co.in/Community/interview-experience/tomorrow-i-have-client-round-with-cisco-for-ai-engineer-role-payroll-is-zensar-technologies-can-anyone-suggest-anything-what-nkc2-5"
+   },
+   {
+    "position": 2,
+    "site_name": "glassdoor.co.in",
+    "snippet": "help someone who is preparing for this roles!! YOE - 4.5 years For Coding Round, 1. ⁠Generative AI System Design Interview 2. ⁠Hands on Large language model 3. ⁠Designing Machine Learning",
+    "title": "Hi fishes Recently I have cracked AI Engineer role at Databricks. Topics: ML Depth, System Design, Live Coding etc. Happy to help someone who is preparing for this roles!! YOE - 4.5 years For Coding Round, 1. ⁠Generative AI System Design Interview 2. ⁠Hands on Large language model 3. ⁠Designing Machine Learning Systems-Chip Hyuen",
+    "url": "https://glassdoor.co.in/Community/datascientists-network/hi-fishesrecently-i-have-cracked-ai-engineer-role-at-databricks-topics-ml-depth-system-design-live-coding-etc-happy-to"
+   },
+   {
+    "position": 3,
+    "site_name": "glassdoor.co.in",
+    "snippet": "I have an interview tomorrow with JPMorganChase for the role of Vp - Predictive Science - AI Engineering & Prompt Architecture Lead. This is Round 1 interview and HR has scheduled a half an hour slot",
+    "title": "I have an interview tomorrow with JPMorganChase for the role of Vp - Predictive Science - AI Engineering & Prompt Architecture Lead. This is Round 1 interview and HR has scheduled a half an hour slot with the ED and another VP. Can anyone please help me what can I expect in this round? Is this a shortlisting round given that this is just half an hour or it can be something else ?",
+    "url": "https://glassdoor.co.in/Community/jp-morgan-india/i-have-an-interview-tomorrow-with-jpmorganchase-for-the-role-of-vp-predictive-science-ai-engineering-prompt-architecture-lead-this"
+   },
+   {
+    "position": 4,
+    "site_name": "glassdoor.co.in",
+    "snippet": "anyone ever had a job interview conducted by AI? What was your experience like? Here a hoodie man “agitated” the AI by talking gibberish in the interview.",
+    "title": "Artificial Intelligence bowl",
+    "url": "https://glassdoor.co.in/Community/artificial-intelligence-2"
+   },
+   {
+    "position": 5,
+    "site_name": "www.glassdoor.com",
+    "snippet": "43 IBM AI Engineer interview questions and 44 interview reviews. Free interview details posted anonymously by IBM interview candidates.",
+    "title": "IBM AI Engineer Interview Experience & Questions",
+    "url": "https://www.glassdoor.com/Interview/IBM-AI-Engineer-Interview-Questions-EI_IE354.0,3_KO4,15.htm"
+   },
+   {
+    "position": 6,
+    "site_name": "glassdoor.com",
+    "snippet": "tools to generate practice questions and pressure-test your drafts, then say each answer out loud in your own words. Over-scripted answers sound rehearsed, so treat AI output as raw material for your",
+    "title": "50 common interview questions and answers",
+    "url": "https://glassdoor.com/blog/common-interview-questions"
+   },
+   {
+    "position": 7,
+    "site_name": "glassdoor.co.in",
+    "snippet": "AI/NLP practitioner based in Pakistan, looking for leads on AI/ML roles. Built a fraud-detection text-classification pipeline (90% accuracy), a PDF-based RAG app using LangChain and FAISS, and",
+    "title": "Are we stuck with our first impression during an interview? When I completely blow the first question (or two) can I save the interview or write it off? It takes me a bit to warm up around new people.",
+    "url": "https://glassdoor.co.in/Community/career-advice-for-students/are-we-stuck-with-our-first-impression-during-an-interview-when-i-completely-blow-the-first-question-or-two-can-i-save-the"
+   }
+  ],
+  "page": 0
+ },
+ "AmbitionBox": {
+  "query": "x",
+  "results": [
+   {
+    "position": 1,
+    "site_name": "www.ambitionbox.com",
+    "snippet": "Get ready for your Accenture Ai Ml Engineer interview. Explore 10+ real interview questions & answers on technical rounds, HR questions designed for ...",
+    "title": "10+ Accenture Ai Ml Engineer Interview Questions for ...",
+    "url": "https://www.ambitionbox.com/interviews/accenture-interview-questions/ai-ml-engineer/experienced-candidates"
+   },
+   {
+    "position": 1,
+    "site_name": "ambitionbox.com",
+    "snippet": "use this?\" \"What would happen if you changed this?\" \"How did you solve this problem in your project?\" Then we moved into RAG, GenAI, backend/FastAPI and load balancing. It was a good technical",
+    "title": "KLA Interview Questions and Answers",
+    "url": "https://ambitionbox.com/interviews/kla-interview-questions"
+   },
+   {
+    "position": 2,
+    "site_name": "www.ambitionbox.com",
+    "snippet": "What is model deployment in Machine Learning? Ans. Q. What is model explainability? Explain the concept of a Z-score. Can you explain the Naive Bayes algorithm ...",
+    "title": "Cognizant Ai Ml Engineer Interview Questions and Answers",
+    "url": "https://www.ambitionbox.com/interviews/cognizant-interview-questions/ai-ml-engineer"
+   },
+   {
+    "position": 3,
+    "site_name": "www.ambitionbox.com",
+    "snippet": "AI Engineer Interview Questions & Answers · Q1. What is the gen ai project that you have worked which is challenging for you · Q2. How do you handle team when ...",
+    "title": "9 EY Global Delivery Services ( EY GDS) AI Engineer ...",
+    "url": "https://www.ambitionbox.com/interviews/eygbs-interview-questions/ai-engineer"
+   },
+   {
+    "position": 4,
+    "site_name": "app.ambitionbox.com",
+    "snippet": "and chunking Techniques and when do we use them ? / why does ai hallucinate\nAns.\nEmbedding converts data into vectors; chunking breaks data into parts. AI hallucinates due to data gaps or model",
+    "title": "Kreate Energy Interview Questions",
+    "url": "https://app.ambitionbox.com/interviews/kreate-energy-interview-questions"
+   },
+   {
+    "position": 5,
+    "site_name": "www.ambitionbox.com",
+    "snippet": "What are embedding and the data flow in a data Q. What are the applications and differences between AI and JavaScript Q. What is your experience in artificial ...",
+    "title": "20+ Gen AI Developer Interview Questions and Answers",
+    "url": "https://www.ambitionbox.com/profiles/gen-ai-developer/interview-questions"
+   },
+   {
+    "position": 6,
+    "site_name": "ambitionbox.com",
+    "snippet": "you that we have to be honest with me in the morning of this month\nAns.\nClarify and extract key information from unclear emails by identifying intent, context, and actionable items.\n- Read the",
+    "title": "Cognizant Software Engineer Interview Questions and Answers",
+    "url": "https://ambitionbox.com/interviews/cognizant-interview-questions/software-engineer"
+   },
+   {
+    "position": 7,
+    "site_name": "app.ambitionbox.com",
+    "snippet": "Q1. Explain me about current projects you are working on\nAns.\nDeveloping a recommendation system using deep learning to personalize user experiences on e-commerce platforms.\n- Building a",
+    "title": "FIS Interview Questions",
+    "url": "https://app.ambitionbox.com/interviews/fis-interview-questions"
+   },
+   {
+    "position": 8,
+    "site_name": "app.ambitionbox.com",
+    "snippet": "technical round was the complete opposite. The interviewer appeared to have limited understanding of modern Agentic AI frameworks, particularly custom agent implementations using Google's ADK.",
+    "title": "Barclays Global Service Centre Interview Questions",
+    "url": "https://app.ambitionbox.com/interviews/barclays-global-service-centre-interview-questions"
+   },
+   {
+    "position": 9,
+    "site_name": "ambitionbox.com",
+    "snippet": "How will you incoorparate ai into investment sector\nAns.\nAI can optimize investment decisions by analyzing data, predicting trends, and automating portfolio management.\n- Use AI-driven algorithms",
+    "title": "Fidelity Investments Interview Questions and Answers",
+    "url": "https://ambitionbox.com/interviews/fidelity-investments-interview-questions"
+   }
+  ],
+  "page": 0
+ }
+}

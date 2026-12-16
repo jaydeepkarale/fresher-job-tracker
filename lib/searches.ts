@@ -27,8 +27,9 @@ export const ENDPOINTS = {
   reddit: { provider: 'sft', endpoint: '/free/reddit/search', price: 0 },
   linkedin: { provider: 'crawl4ai', endpoint: '/linkedin/jobs', price: 0.00013 },
   naukri: { provider: 'everyinfra', endpoint: '/naukri/search', price: 0.001389 },
-  // Interview prep: read the posts the Reddit search found. Free.
-  redditPost: { provider: 'sft', endpoint: '/free/reddit/post', price: 0 },
+  // Interview prep: web search on a few sites, then read the best pages in full. Free.
+  webSearch: { provider: 'tinyfish', endpoint: '/free/search', price: 0 },
+  webFetch: { provider: 'tinyfish', endpoint: '/free/fetch', price: 0 },
 } as const;
 
 const day = (d: Date) => d.toISOString().slice(0, 10);

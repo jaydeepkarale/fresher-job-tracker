@@ -3,15 +3,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildSearches, estimate, type Level, type Search } from '@/lib/searches.ts';
 import { safeUrl, sortResults, toCSV, type Result } from '@/lib/sort.ts';
-import { MAX_POSTS, pickPosts, postRequest, prepSearches, toPrepCSV, toPrepPost, toPrepText, topCompanies, type PrepPost } from '@/lib/prep.ts';
+import {
+  answersPrompt, experienceFor, fetchRequests, monidPrompt, normalUrl, notionPrompt, pickPages, prepSearches, shortCompany,
+  toPrepCSV, toPrepPost, toPrepText, topCompanies, type PrepLink, type PrepPost, type PrepSearch, type PrepTarget,
+} from '@/lib/prep.ts';
+import type { Job } from '@/lib/sort.ts';
 
 const REPO = 'https://github.com/jaydeepkarale/fresher-job-tracker';
 type Status = { state: 'wait' | 'run' | 'ok' | 'err'; cost?: number; count?: number; error?: string };
 type Tab = Level | 'Drives' | 'Interview prep';
 const SOURCES = ['X', 'Reddit', 'LinkedIn', 'Naukri'] as const;
 const LINE: Record<string, string> = { X: 'var(--x)', Reddit: 'var(--reddit)', LinkedIn: 'var(--linkedin)', Naukri: 'var(--naukri)' };
-type Prep = { state: 'idle' | 'run' | 'done'; role: string; posts: PrepPost[]; step?: string; error?: string };
-type Call = { provider: string; endpoint: string; body: Record<string, unknown> };
+type Prep = { state: 'idle' | 'run' | 'done'; target: PrepTarget; posts: PrepPost[]; snippets: PrepLink[]; videos: PrepLink[]; step?: string; error?: string; note?: string };
+type Call = { provider: string; endpoint: string; body?: Record<string, unknown>; query?: Record<string, unknown> };
+const NO_PREP: Prep = { state: 'idle', target: { role: '', experience: '' }, posts: [], snippets: [], videos: [] };
 
 /** One Monid call through /api/run. Slow ones keep running at Monid; check back for up to 4 minutes. */
 async function callMonid(headers: Record<string, string>, c: Call): Promise<{ ok: boolean; output?: unknown; cost?: number; error?: string; status: number }> {
@@ -55,8 +60,8 @@ export default function Page() {
   const [tab, setTab] = useState<Tab>('Freshers');
   const [onlyNew, setOnlyNew] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const [prep, setPrep] = useState<Prep>({ state: 'idle', role: '', posts: [] });
-  const [copied, setCopied] = useState(false);
+  const [prep, setPrep] = useState<Prep>(NO_PREP);
+  const [copied, setCopied] = useState('');
 
   useEffect(() => {
     const k = store.get('monidKey');
@@ -68,8 +73,9 @@ export default function Page() {
       const l = JSON.parse(last);
       setResult(l.result); setSearches(l.searches); setStatus(l.status); setFresh(new Set(l.fresh)); setTab(l.tab);
     } catch {}
-    const lp = store.get('lastPrep');
-    if (lp) try { const p = JSON.parse(lp); setPrep({ state: 'done', role: p.role, posts: p.posts }); } catch {}
+    store.del('lastPrep'); // the Reddit-only prep this replaced
+    const lp = store.get('lastPrep2');
+    if (lp) try { const p = JSON.parse(lp); if (p?.target?.role) setPrep({ ...NO_PREP, ...p, state: 'done' }); } catch {}
     fetch('/api/config').then((r) => r.json()).then((c) => setServerKey(Boolean(c.serverKey))).catch(() => {});
   }, []);
 
@@ -83,47 +89,62 @@ export default function Page() {
     return headers;
   }
 
-  /** Interview prep: Reddit searches for the role and top companies, then read the best posts. Free. */
-  async function runPrep() {
-    if (!result) return;
+  /**
+   * Interview prep for a role, or a company + role: 12 free web searches, then the best
+   * Reddit, LinkedIn and AmbitionBox pages read in full. Too little about the company?
+   * Add posts about the role in general, and say so.
+   */
+  async function runPrep(t: PrepTarget) {
     const headers = authHeaders();
-    const list = prepSearches(role, topCompanies(result.jobs));
-    setPrep({ state: 'run', role, posts: [], step: `Searching Reddit (${list.length} searches)…` });
-    const found = await Promise.all(list.map(async (s) => {
+    const empty = { target: t, posts: [], snippets: [], videos: [] };
+    setPrep({ ...empty, state: 'run', step: `Searching Reddit, LinkedIn, AmbitionBox, Glassdoor and YouTube${t.company ? ` for ${t.company}` : ''}…` });
+    const search = (list: PrepSearch[]) => Promise.all(list.map(async (s) => {
       try { const j = await callMonid(headers, s); return { search: s, output: j.ok ? j.output : null, error: j.ok ? undefined : j.error }; }
       catch { return { search: s, output: null, error: 'Network error' }; }
     }));
-    const picked = pickPosts(found);
-    if (!picked.length) {
-      const err = found.find((f) => f.error)?.error;
-      setPrep({ state: 'done', role, posts: [], error: err ? `Reddit search failed: ${err}` : undefined });
+    let found = await search(prepSearches(t));
+    let pages = pickPages(found, t.company);
+    let note: string | undefined;
+    if (t.company && pages.read.length < 4 && found.some((f) => f.output)) {
+      setPrep((p) => ({ ...p, step: `Only a few posts about ${t.company}. Adding posts about the role in general…` }));
+      found = [...found, ...(await search(prepSearches(t, new Date(), { general: true, only: ['Reddit', 'LinkedIn', 'AmbitionBox'] })))];
+      pages = pickPages(found, t.company);
+      note = `Only a few posts were about ${t.company}, so this adds interview posts about ${t.role} in general. They're marked "Any company".`;
+    }
+    if (!pages.read.length && !pages.snippets.length) {
+      const err = found.every((f) => !f.output) ? found.find((f) => f.error)?.error : undefined;
+      setPrep({ ...empty, state: 'done', error: err ? `The searches failed: ${err}` : undefined });
       return;
     }
-    // Read each post's text, 3 at a time. If one can't be read, keep what the search gave.
-    const posts: PrepPost[] = new Array(picked.length);
-    let done = 0;
-    let next = 0;
-    const worker = async () => {
-      while (next < picked.length) {
-        const i = next++;
-        const f = picked[i];
-        let full = f.post;
-        try { const j = await callMonid(headers, postRequest(f.post.url)); if (j.ok && j.output) full = j.output; } catch {}
-        posts[i] = toPrepPost(full, f.company)!;
-        done++;
-        setPrep((p) => ({ ...p, step: `Reading posts: ${done} of ${picked.length}…` }));
-      }
+    setPrep((p) => ({ ...p, step: `Reading ${pages.read.length} posts in full…` }));
+    const reads = await Promise.all(fetchRequests(pages.read.map((c) => c.url)).map(async (r) => {
+      try { const j = await callMonid(headers, r); return j.ok ? ((j.output as any)?.results ?? []) : []; }
+      catch { return []; }
+    }));
+    const byUrl = new Map<string, unknown>();
+    for (const x of reads.flat()) byUrl.set(normalUrl(String(x?.url ?? '')), x);
+    const done: Prep = {
+      state: 'done',
+      target: t,
+      posts: pages.read.map((c) => toPrepPost(byUrl.get(c.url), c, t.company)).filter((x): x is PrepPost => !!x),
+      snippets: pages.snippets.map((c) => ({ url: c.url, title: c.title, snippet: c.snippet })),
+      videos: pages.videos.map((c) => ({ url: c.url, title: c.title })),
+      note,
     };
-    await Promise.all([worker(), worker(), worker()]);
-    const kept = posts.filter(Boolean);
-    store.set('lastPrep', JSON.stringify({ role, posts: kept }));
-    setPrep({ state: 'done', role, posts: kept });
+    store.set('lastPrep2', JSON.stringify(done));
+    setPrep(done);
   }
 
-  async function copyPrep() {
-    await navigator.clipboard.writeText(toPrepText(prep.role, prep.posts));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  /** Prep for the company of one job, with that job's experience range. */
+  function prepJob(j: Job) {
+    setTab('Interview prep');
+    runPrep({ role, company: shortCompany(j.company), experience: experienceFor(j.level, j.experience) });
+  }
+
+  async function copy(text: string, which: string) {
+    await navigator.clipboard.writeText(text);
+    setCopied(which);
+    setTimeout(() => setCopied(''), 2500);
   }
 
   async function run() {
@@ -168,12 +189,17 @@ export default function Page() {
   const spent = Object.values(status).reduce((a, s) => a + (s.cost || 0), 0);
   const failed = Object.entries(status).filter(([, s]) => s.state === 'err');
   const shown = (j: { match?: boolean }) => showAll || j.match !== false;
-  const count = (t: Tab) => (!result ? 0 : t === 'Interview prep' ? (prep.role === role ? prep.posts.length : 0) : t === 'Drives' ? result.drives.length : result.jobs.filter((j) => j.level === t && shown(j)).length);
+  const count = (t: Tab) => (!result ? 0 : t === 'Interview prep' ? (prep.target.role === role ? prep.posts.length : 0) : t === 'Drives' ? result.drives.length : result.jobs.filter((j) => j.level === t && shown(j)).length);
   const offRole = result?.jobs.filter((j) => j.match === false).length ?? 0;
   const matched = (result?.jobs.length ?? 0) - offRole;
   const tabs: Tab[] = [...levels, 'Drives', 'Interview prep'];
-  const prepFor = prep.role === role ? prep : { state: 'idle' as const, role, posts: [] as PrepPost[] };
+  const canRun = !!key.trim() || (serverKey && !!code.trim());
+  const roleTarget: PrepTarget = { role, experience: experienceFor(levels) };
+  const prepFor: Prep = prep.target.role === role ? prep : { ...NO_PREP, target: roleTarget };
+  const pt = prepFor.target;
   const slug = role.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'role';
+  const prepSlug = `${pt.company ? `${pt.company.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-` : ''}${slug}`;
+  const prepText = () => toPrepText(pt, prepFor.posts, prepFor.snippets, prepFor.videos);
   const jobs = result?.jobs.filter((j) => j.level === tab && shown(j) && (!onlyNew || fresh.has(j.key))) ?? [];
   const drives = result?.drives.filter((d) => !onlyNew || fresh.has(d.key)) ?? [];
 
@@ -318,43 +344,110 @@ export default function Page() {
                 <div className="prep-start">
                   <h2>Interview questions for &quot;{role}&quot;</h2>
                   <p>
-                    Recent interview experiences people posted on Reddit for this role
-                    {topCompanies(result.jobs).length > 0 && <>, plus {topCompanies(result.jobs).join(', ')} from your results</>}.
-                    Up to {MAX_POSTS} posts. Free.
+                    What candidates in India were asked in the last 6 months: Reddit, LinkedIn and AmbitionBox posts read in full, plus Glassdoor snippets and YouTube links. Free.
+                    Use <b>Prep</b> on any job for that company, or start here.
                   </p>
-                  <button className="btn" onClick={runPrep} disabled={!key.trim() && !(serverKey && code.trim())}>Prepare for this role</button>
+                  <div className="picks">
+                    <button className="btn" onClick={() => runPrep(roleTarget)} disabled={!canRun}>Prepare for {role}</button>
+                    {topCompanies(result.jobs).map((c) => (
+                      <button key={c} className="ghost" onClick={() => runPrep({ ...roleTarget, company: c })} disabled={!canRun}>{c}</button>
+                    ))}
+                  </div>
+                  {!canRun && <p className="hint">Add your Monid API key above first.</p>}
                 </div>
               )}
               {prepFor.state === 'run' && <p className="empty">{prep.step}</p>}
-              {prepFor.state === 'done' && (prepFor.posts.length ? (
+              {prepFor.state === 'done' && (prepFor.posts.length || prepFor.snippets.length ? (
                 <>
-                  <div className="prep-tools">
-                    <button className="btn" onClick={copyPrep}>{copied ? 'Copied' : 'Copy for any AI'}</button>
-                    <button className="ghost" onClick={() => save(toPrepCSV(prepFor.posts), `interview-prep-${slug}.csv`, 'text/csv;charset=utf-8')}>Download CSV</button>
-                    <button className="ghost" onClick={() => save(toPrepText(prepFor.role, prepFor.posts), `interview-prep-${slug}.txt`, 'text/plain;charset=utf-8')}>Download .txt</button>
-                    <button className="ghost" onClick={runPrep}>Refresh</button>
+                  <div className="prep-head">
+                    <div>
+                      <h2>{pt.company ?? 'Any company'} · {pt.role}</h2>
+                      <p className="hint num">{pt.experience} · {prepFor.posts.length} posts read in full · {prepFor.snippets.length} Glassdoor snippets · {prepFor.videos.length} videos</p>
+                    </div>
+                    <div className="prep-tools">
+                      <button className="ghost" onClick={() => runPrep(pt)} disabled={!canRun}>Refresh</button>
+                      <button className="ghost" onClick={() => setPrep(NO_PREP)}>Another company</button>
+                    </div>
                   </div>
+                  {prepFor.note && <p className="note">{prepFor.note}</p>}
+
+                  <ol className="steps">
+                    <li>
+                      <h3>Build the question bank</h3>
+                      <p>Paste into Claude, ChatGPT, Gemini or any AI. You get the technical and scenario-based questions as tables, how often each was asked, the top 5 topics, what the rounds are like, and a CSV for Notion.</p>
+                      <div className="prep-tools">
+                        <button className="btn" onClick={() => copy(prepText(), 'bank')}>{copied === 'bank' ? 'Copied' : 'Copy for any AI'}</button>
+                        <button className="ghost" onClick={() => save(prepText(), `interview-prep-${prepSlug}.txt`, 'text/plain;charset=utf-8')}>Download .txt</button>
+                        <button className="ghost" onClick={() => save(toPrepCSV(prepFor.posts), `interview-posts-${prepSlug}.csv`, 'text/csv;charset=utf-8')}>Posts as CSV</button>
+                      </div>
+                    </li>
+                    <li>
+                      <h3>Put it in Notion</h3>
+                      <p>Notion connected to your AI? Paste this next. If not, save the CSV block from step 1 as a .csv file and import it in Notion.</p>
+                      <div className="prep-tools">
+                        <button className="ghost" onClick={() => copy(notionPrompt(pt), 'notion')}>{copied === 'notion' ? 'Copied' : 'Copy Notion prompt'}</button>
+                      </div>
+                    </li>
+                    <li>
+                      <h3>Get your answers</h3>
+                      <p>Short answers from your own experience for the most-asked questions, and a 5-day plan. Your AI asks for your resume first.</p>
+                      <div className="prep-tools">
+                        <button className="ghost" onClick={() => copy(answersPrompt(pt), 'answers')}>{copied === 'answers' ? 'Copied' : 'Copy answers prompt'}</button>
+                      </div>
+                    </li>
+                  </ol>
                   <p className="hint">
-                    Paste it into Claude, ChatGPT, Gemini or any AI. It comes with a prompt that pulls out every question, groups them into technical, scenario-based and behavioural,
-                    then asks for your resume to write answers and a 7-day study plan.
+                    Use Claude with Monid connected? <button className="linkbtn" onClick={() => copy(monidPrompt(pt), 'monid')}>{copied === 'monid' ? 'Copied' : 'Copy one prompt that searches and reads by itself'}</button>, up to 30 posts for about $0.10.
                   </p>
-                  <div className="posts">
-                    {prepFor.posts.map((p) => (
-                      <article key={p.id} className="post">
-                        <div className="post-meta num">
-                          {p.company && <span className="tag co">{p.company}</span>}
-                          r/{p.subreddit} · {p.posted} · {p.likes} upvotes · {p.comments} comments
-                        </div>
-                        <h3>{safeUrl(p.url) ? <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer">{p.title}</a> : p.title}</h3>
-                        {p.excerpt ? <p className="excerpt">{p.excerpt}</p> : <p className="hint">No text in the post. The answers are in the comments.</p>}
-                      </article>
-                    ))}
-                  </div>
+
+                  {prepFor.posts.length > 0 && (
+                    <div className="posts">
+                      {prepFor.posts.map((p) => (
+                        <article key={p.id} className="post">
+                          <div className="post-meta num">
+                            <span className="src" style={{ ['--c' as string]: p.source === 'Reddit' ? 'var(--reddit)' : p.source === 'LinkedIn' ? 'var(--linkedin)' : 'var(--ok)' }}><i aria-hidden="true" />{p.source}</span>
+                            {p.company && <span className="tag co">{p.company}</span>}
+                            {p.general && <span className="tag co">Any company</span>}
+                            {p.seller && <span className="tag warn">Sells a course</span>}
+                            {p.posted && <span>{p.posted}</span>}
+                          </div>
+                          <h3>{safeUrl(p.url) ? <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer">{p.title}</a> : p.title}</h3>
+                          <p className="excerpt">{p.excerpt}</p>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+
+                  {prepFor.snippets.length > 0 && (
+                    <section className="extra">
+                      <h3>Glassdoor snippets</h3>
+                      <p className="hint">Short search snippets only. Glassdoor doesn&apos;t let the tracker read the full page.</p>
+                      <ul>
+                        {prepFor.snippets.map((x) => (
+                          <li key={x.url}>{safeUrl(x.url) ? <a href={safeUrl(x.url)} target="_blank" rel="noopener noreferrer">{x.title}</a> : x.title}<span>{x.snippet}</span></li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {prepFor.videos.length > 0 && (
+                    <section className="extra">
+                      <h3>Videos to watch</h3>
+                      <p className="hint">Not read by the tracker. Video titles only. Many are general prep or course promos, not someone&apos;s own interview. Check before you rely on them.</p>
+                      <ul>
+                        {prepFor.videos.map((x) => (
+                          <li key={x.url}>{safeUrl(x.url) ? <a href={safeUrl(x.url)} target="_blank" rel="noopener noreferrer">{x.title}</a> : x.title}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
                 </>
               ) : (
                 <div className="prep-start">
-                  <p className="empty" style={{ padding: 0, textAlign: 'left' }}>{prepFor.error || `No recent interview posts for "${role}" on Reddit. Try a broader role name, like "data analyst" instead of "junior data analyst".`}</p>
-                  <button className="ghost" onClick={runPrep}>Try again</button>
+                  <p className="empty" style={{ padding: 0, textAlign: 'left' }}>{prepFor.error || `No recent interview posts for ${pt.company ? `${pt.company} ` : ''}"${pt.role}". Try a broader role name, like "data analyst" instead of "junior data analyst".`}</p>
+                  <div className="picks">
+                    <button className="ghost" onClick={() => runPrep(pt)} disabled={!canRun}>Try again</button>
+                    {pt.company && <button className="ghost" onClick={() => runPrep(roleTarget)} disabled={!canRun}>Any company instead</button>}
+                  </div>
                 </div>
               ))}
             </div>
@@ -378,7 +471,7 @@ export default function Page() {
           ) : jobs.length ? (
             <>
               <table className="jobs">
-                <thead><tr><th>Role</th><th>Company</th><th>Experience</th><th>Location</th><th>Salary</th><th>Posted</th><th>Source</th></tr></thead>
+                <thead><tr><th>Role</th><th>Company</th><th>Experience</th><th>Location</th><th>Salary</th><th>Posted</th><th>Source</th><th><span className="sr">Interview prep</span></th></tr></thead>
                 <tbody className="num">
                   {jobs.map((j) => (
                     <tr key={j.key} className={j.match === false ? 'off' : undefined}>
@@ -392,6 +485,7 @@ export default function Page() {
                       <td className="m">{j.salary && j.salary !== 'Not disclosed' ? j.salary : '—'}</td>
                       <td className="m">{j.posted}</td>
                       <td className="m"><span className="src" style={{ ['--c' as string]: LINE[j.source] }}><i aria-hidden="true" />{j.source}</span></td>
+                      <td>{!j.flags.includes('Agency') && <button className="mini" onClick={() => prepJob(j)} disabled={!canRun} title={`Interview questions for ${shortCompany(j.company)}`}>Prep</button>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -405,6 +499,7 @@ export default function Page() {
                         <span className="src" style={{ ['--c' as string]: LINE[j.source] }}><i aria-hidden="true" />{j.company}</span>
                         <span>{j.experience || '—'}</span>
                         <span>{j.posted}</span>
+                        {!j.flags.includes('Agency') && <button className="mini" onClick={() => prepJob(j)} disabled={!canRun}>Prep</button>}
                       </div>
                       {(fresh.has(j.key) || j.flags.length > 0) && <div className="tags">{fresh.has(j.key) && <span className="tag new">NEW</span>}{j.flags.map((f) => <span key={f} className="tag warn">{f}</span>)}</div>}
                     </div>
