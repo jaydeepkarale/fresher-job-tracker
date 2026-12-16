@@ -12,6 +12,7 @@
   --linkedin: #1c64d9;
   --naukri: #e0a800;
   --accent: #1c64d9;
+  --ok: #14804a;
   --accent-press: #1550b3;
   --bad: #c8322b;
   --bad-soft: #fde8e7;
@@ -158,6 +159,7 @@ tr.off, .row.off { opacity: .55; }
 .tag.new { background: var(--new); color: var(--new-ink); }
 .tag.warn { background: var(--bad-soft); color: var(--bad); }
 .tag.co { background: var(--sunk); color: var(--ink); margin-top: 0; }
+.tag.warn-soft { background: #fff4e5; color: #8a4b00; margin-top: 0; }
 
 .rows { list-style: none; }
 .row { padding: 14px 18px; border-bottom: 1px solid var(--line); }

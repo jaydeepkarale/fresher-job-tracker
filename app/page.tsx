@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { buildSearches, estimate, type Level, type Search } from '@/lib/searches.ts';
 import { safeUrl, sortResults, toCSV, type Result } from '@/lib/sort.ts';
 import {
-  answersPrompt, experienceFor, fetchRequests, monidPrompt, normalUrl, notionPrompt, pickPages, prepSearches, shortCompany,
+  answersPrompt, buildPrep, experienceFor, fetchRequests, groupLabel, groupSummary, monidPrompt, normalUrl, notionPrompt, pickPages, prepSearches, shortCompany, shortRole,
   toPrepCSV, toPrepPost, toPrepText, topCompanies, type PrepLink, type PrepPost, type PrepSearch, type PrepTarget,
 } from '@/lib/prep.ts';
 import type { Job } from '@/lib/sort.ts';
@@ -102,35 +102,37 @@ export default function Page() {
       try { const j = await callMonid(headers, s); return { search: s, output: j.ok ? j.output : null, error: j.ok ? undefined : j.error }; }
       catch { return { search: s, output: null, error: 'Network error' }; }
     }));
-    let found = await search(prepSearches(t));
+    const read = async (urls: string[]) => {
+      const out = await Promise.all(fetchRequests(urls).map(async (r) => {
+        try { const j = await callMonid(headers, r); return j.ok ? ((j.output as any)?.results ?? []) : []; }
+        catch { return []; }
+      }));
+      for (const x of out.flat()) byUrl.set(normalUrl(String(x?.url ?? '')), x);
+    };
+    const byUrl = new Map<string, unknown>();
+    const found = await search(prepSearches(t));
     let pages = pickPages(found, t.company);
+    setPrep((p) => ({ ...p, step: `Reading ${pages.read.length} posts in full…` }));
+    await read(pages.read.map((c) => c.url));
+    let built = buildPrep(t, pages, byUrl);
     let note: string | undefined;
-    if (t.company && pages.read.length < 4 && found.some((f) => f.output)) {
-      setPrep((p) => ({ ...p, step: `Only a few posts about ${t.company}. Adding posts about the role in general…` }));
-      found = [...found, ...(await search(prepSearches(t, new Date(), { general: true, only: ['Reddit', 'LinkedIn', 'AmbitionBox'] })))];
-      pages = pickPages(found, t.company);
-      note = `Only a few posts were about ${t.company}, so this adds interview posts about ${t.role} in general. They're marked "Any company".`;
+    // Few posts about the company? Add interview reports for the same role at other companies.
+    const own = built.posts.filter((p) => p.group !== 'other').length;
+    if (t.company && own < 3 && found.some((f) => f.output)) {
+      setPrep((p) => ({ ...p, step: `Only ${own} post${own === 1 ? '' : 's'} about ${t.company}. Adding ${shortRole(t.role)} interviews at other companies…` }));
+      const more = await search(prepSearches(t, new Date(), { general: true, only: ['Reddit', 'LinkedIn', 'AmbitionBox'] }));
+      const all = pickPages([...found, ...more], t.company);
+      await read(all.read.filter((c) => !byUrl.has(c.url)).map((c) => c.url));
+      pages = all;
+      built = buildPrep(t, pages, byUrl);
+      note = `Only ${own} post${own === 1 ? ' was' : 's were'} about ${t.company}, so this adds ${t.role} interviews at other companies, marked "${shortRole(t.role)} elsewhere". The prompt keeps them apart.`;
     }
-    if (!pages.read.length && !pages.snippets.length) {
+    if (!built.posts.length && !built.snippets.length) {
       const err = found.every((f) => !f.output) ? found.find((f) => f.error)?.error : undefined;
       setPrep({ ...empty, state: 'done', error: err ? `The searches failed: ${err}` : undefined });
       return;
     }
-    setPrep((p) => ({ ...p, step: `Reading ${pages.read.length} posts in full…` }));
-    const reads = await Promise.all(fetchRequests(pages.read.map((c) => c.url)).map(async (r) => {
-      try { const j = await callMonid(headers, r); return j.ok ? ((j.output as any)?.results ?? []) : []; }
-      catch { return []; }
-    }));
-    const byUrl = new Map<string, unknown>();
-    for (const x of reads.flat()) byUrl.set(normalUrl(String(x?.url ?? '')), x);
-    const done: Prep = {
-      state: 'done',
-      target: t,
-      posts: pages.read.map((c) => toPrepPost(byUrl.get(c.url), c, t.company)).filter((x): x is PrepPost => !!x),
-      snippets: pages.snippets.map((c) => ({ url: c.url, title: c.title, snippet: c.snippet })),
-      videos: pages.videos.map((c) => ({ url: c.url, title: c.title })),
-      note,
-    };
+    const done: Prep = { state: 'done', target: t, ...built, note };
     store.set('lastPrep2', JSON.stringify(done));
     setPrep(done);
   }
@@ -362,7 +364,7 @@ export default function Page() {
                   <div className="prep-head">
                     <div>
                       <h2>{pt.company ?? 'Any company'} · {pt.role}</h2>
-                      <p className="hint num">{pt.experience} · {prepFor.posts.length} posts read in full · {prepFor.snippets.length} Glassdoor snippets · {prepFor.videos.length} videos</p>
+                      <p className="hint num">{pt.experience} · {groupSummary(pt, prepFor.posts)} · {prepFor.snippets.length} Glassdoor snippet{prepFor.snippets.length === 1 ? '' : 's'} · {prepFor.videos.length} video{prepFor.videos.length === 1 ? '' : 's'}</p>
                     </div>
                     <div className="prep-tools">
                       <button className="ghost" onClick={() => runPrep(pt)} disabled={!canRun}>Refresh</button>
@@ -405,9 +407,8 @@ export default function Page() {
                       {prepFor.posts.map((p) => (
                         <article key={p.id} className="post">
                           <div className="post-meta num">
-                            <span className="src" style={{ ['--c' as string]: p.source === 'Reddit' ? 'var(--reddit)' : p.source === 'LinkedIn' ? 'var(--linkedin)' : 'var(--ok)' }}><i aria-hidden="true" />{p.source}</span>
-                            {p.company && <span className="tag co">{p.company}</span>}
-                            {p.general && <span className="tag co">Any company</span>}
+                            <span className="src" style={{ ['--c' as string]: p.source === 'Reddit' ? 'var(--reddit)' : p.source === 'LinkedIn' ? 'var(--linkedin)' : p.source === 'Glassdoor' ? 'var(--ok)' : 'var(--naukri)' }}><i aria-hidden="true" />{p.source}</span>
+                            {(pt.company || p.company) && <span className={`tag ${p.group === 'other' ? 'warn-soft' : 'co'}`}>{groupLabel(pt, p)}</span>}
                             {p.seller && <span className="tag warn">Sells a course</span>}
                             {p.posted && <span>{p.posted}</span>}
                           </div>

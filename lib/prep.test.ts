@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { shortCompany, topCompanies, experienceFor, prepSearches, pickPages, fetchRequests, toPrepPost, toPrepText, toPrepCSV, monidPrompt, answersPrompt, normalUrl } from './prep.ts';
+import { shortCompany, shortRole, topCompanies, experienceFor, prepSearches, pickPages, fetchRequests, toPrepPost, toPrepText, toPrepCSV, monidPrompt, answersPrompt, normalUrl, buildPrep, groupSummary, notionPrompt } from './prep.ts';
 import type { Job } from './sort.ts';
 
 const fx = (n: string) => JSON.parse(readFileSync(new URL(`../fixtures/${n}.json`, import.meta.url), 'utf8'));
@@ -32,7 +32,9 @@ test('12 free searches on the five sites, last 6 months', () => {
   assert.equal(s.length, 12);
   assert.ok(s.every((x) => x.endpoint === '/free/search' && x.query.after_date === '2026-06-16'));
   assert.equal(s.filter((x) => x.source === 'Reddit').length, 3);
-  assert.match(s[0].label, /^Infosys AI engineer interview experience$/);
+  assert.deepEqual(s.filter((x) => x.source === 'Reddit').map((x) => x.label), ['Infosys interview experience', 'Infosys interview questions', 'Infosys AI engineer interview']);
+  assert.equal(shortRole('forward deployed engineer'), 'FDE');
+  assert.equal(prepSearches({ role: 'forward deployed engineer', company: 'Prodapt', experience: '' })[2].label, 'Prodapt FDE interview');
   assert.equal(prepSearches(target, new Date(), { general: true, only: ['Reddit'] })[0].label, 'AI engineer interview experience');
 });
 
@@ -82,4 +84,53 @@ test('text for the AI, the prompts and the CSV', () => {
   assert.match(monidPrompt(target), /TinyFish \/search.*\[AI engineer\].*\[1–3 years\]/s);
   assert.match(answersPrompt({ role: 'data analyst', experience: '0–1 years' }), /college projects/);
   assert.match(toPrepCSV(posts), /"'=HYPERLINK/);
+});
+
+const fde = { role: 'forward deployed engineer', company: 'Prodapt', experience: '1–3 years' };
+const prodaptPages = () => {
+  const out = fx('prep-prodapt-search');
+  const s = prepSearches(fde);
+  return pickPages(Object.keys(out).map((src) => ({ search: s.find((x) => x.source === src)!, output: out[src] })), 'Prodapt');
+};
+
+test('company run: reads Glassdoor and company-wide pages, skips job ads and the company\'s own posts', () => {
+  const { read } = prodaptPages();
+  const urls = read.map((c) => c.url);
+  assert.ok(urls.some((u) => /glassdoor\.com\/Interview\/Prodapt-Solutions-Interview-Questions/.test(u)));
+  assert.ok(urls.some((u) => /ambitionbox\.com\/interviews\/prodapt-solutions-interview-questions/.test(u)));
+  assert.ok(read.filter((c) => c.source === 'Reddit').length >= 4);
+  assert.ok(!urls.some((u) => /\/jobs\/|\/in\/|\/company\/|\/posts\/prodapt_/.test(u)), urls.join('\n'));
+  assert.ok(read.every((c) => /prodapt/i.test(c.title + c.url + c.snippet)));
+});
+
+test('company run: groups posts, snippets drop pages that were read', () => {
+  const pages = prodaptPages();
+  const by = new Map(fx('prep-prodapt-fetch').results.map((r: any) => [normalUrl(r.url), r]));
+  const { posts, snippets } = buildPrep(fde, pages, by as Map<string, unknown>);
+  const gd = posts.find((p) => p.source === 'Glassdoor')!;
+  assert.equal(gd.group, 'role');
+  assert.match(gd.excerpt, /hackathon round\+ technical round/);
+  assert.doesNotMatch(gd.excerpt, /Skip to content|Answer question/);
+  assert.ok(!snippets.some((x) => x.url === gd.url));
+  assert.ok(posts.some((p) => p.group === 'company'), 'an offer-letter post about another role');
+  assert.ok(!posts.some((p) => /security check/.test(p.excerpt)));
+  assert.match(groupSummary(fde, posts), /^\d+ about FDE at Prodapt · \d+ about other roles there$/);
+  const txt = toPrepText(fde, [...posts, { ...gd, id: 'x', url: 'x', group: 'other' }]);
+  assert.match(txt, /Keep the groups apart/);
+  assert.match(txt, /FDE elsewhere/);
+  assert.match(txt, /Company, Role, Source/);
+  assert.match(notionPrompt(fde), /Round, Company, Role, Source/);
+});
+
+test('role-wide fallback skips hiring news, pay and how-to articles', () => {
+  const titles = [
+    'We turned the final round of our FDE hiring into a live build-and-defend',
+    'Sarvam AI compensation for ~3.5 YOE for Senior FDE (Forward Deployed Engineer?',
+    'How to Pass the Scale AI Forward Deployed Engineer Interview: What the Process Actually Looks Like',
+    'AWS Forward Deployed Engineer Role: $1M Salary, 4 Key Skills',
+    'Recent C3 AI Forward Deployed Engineer interview experience — coding + technical design?',
+  ];
+  const output = { results: titles.map((title, i) => ({ title, url: `https://www.reddit.com/r/x/comments/${i}/y`, snippet: '' })) };
+  const s = prepSearches(fde, new Date(), { general: true, only: ['Reddit'] })[0];
+  assert.deepEqual(pickPages([{ search: s, output }], 'Prodapt').read.map((c) => c.title), [titles[4]]);
 });
