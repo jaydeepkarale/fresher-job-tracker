@@ -56,8 +56,8 @@ export interface PrepPost {
   source: PrepSource;
   posted: string;
   company?: string;
-  /** role: this role at this company · company: another role there · other: this role at another company */
-  group?: 'role' | 'company' | 'other';
+  /** role: this role at this company · all: the company's page for every role · company: another role there · other: this role at another company */
+  group?: 'role' | 'all' | 'company' | 'other';
   general?: boolean;
   seller?: boolean;
   excerpt: string;
@@ -147,6 +147,10 @@ const FIRST_HAND = /experience|i was asked|asked me|my interview|interviewed|got
 const LISTY = /\btop \d+|\d+\+? (most|common|essential|must)|playbook|guide\b|cheat ?sheet|bundle|handbook|must[- ]know|questions and answers|q&a|crack(ing)? |in \d+ days|thank me later/i;
 const ASKING = /what should i expect|any tips|coming up|need help|how to prepare/i;
 const OFF_TOPIC = /\boffer\b|joining|onboard|bench(ing|ers)?\b|\bppo\b|stipend|\bctc\b|\blpa\b|salary|salaries|compensation|package|hike|layoff|notice period|work culture|is .* good (company|to)/i;
+/** "Got the offer", "2026 batch?", "when is onboarding": about joining, not about the interview. */
+const JOINING = /\boffer\b|onboard|\bloi\b|letter of intent|\bbatch\b|joining|internship|placed|bench(ing|ers)?\b|stipend|package/i;
+const ABOUT_PROCESS = /interview|hackathon|\brounds?\b|process|assessment|\boa\b|\btest\b|question|asked|selection/i;
+const ANNOUNCEMENT = /happy to (join|share|announce)|excited to (join|share|announce)|thrilled to|new beginnings|congratulat|posted on/i;
 const NOT_AN_INTERVIEW = /we('re| are) hiring|\bour\b.{0,30}\bhiring\b|hiring (cycle|drive|update)|open roles|openings|how to hire|how to pass|jobs in|\$\d|salary|compensation|\bctc\b/i;
 const COURSE_CHANNEL = /mindmajix|edureka|simplilearn|intellipaat|great learning|learnbay|scaler|upgrad|course|bootcamp/i;
 
@@ -203,6 +207,14 @@ export function pickPages(results: { search: PrepSearch; output: unknown }[], co
       if (!ABOUT_INTERVIEW.test(text) && !(company && !c.general && mentions(text + url, company))) continue;
       // Posts about the role at other companies: only real interview reports.
       if (c.general && (NOT_AN_INTERVIEW.test(text) || !FIRST_HAND.test(text))) continue;
+      if ((JOINING.test(c.title) || OFF_TOPIC.test(c.title)) && !ABOUT_PROCESS.test(c.title)) continue;
+      if (c.source === 'LinkedIn' && (ANNOUNCEMENT.test(text) || NOT_AN_INTERVIEW.test(c.title))) continue;
+      if (company && !c.general) {
+        // Reddit and LinkedIn: the company has to be what the post is about, not a passing mention.
+        if (c.source === 'Reddit' && !mentions(c.title, company)) continue;
+        if (c.source === 'LinkedIn' && !mentions(c.title, company) && !(mentions(c.snippet, company) && /interview/i.test(c.snippet))) continue;
+        if (search.source === 'YouTube' && !mentions(c.title, company)) continue;
+      }
       c.score = scoreOf(c, company);
       const use = SITES[search.source].use;
       const isSnippet = use === 'snippet' && /\/(Interview|Community)\//.test(String(it.url)) && !/bowl$/i.test(c.title) && c.snippet;
@@ -263,7 +275,11 @@ export function cleanText(source: PrepSource, raw: string): string {
   if (source === 'AmbitionBox') {
     const h = t.indexOf('\n# ');
     if (h > 0) t = t.slice(h + 1);
-    t = t.replace(/^\s*(Add your answer|Filter interviews by|\d+(\.\d+)?k?)\s*$/gm, '').replace(/\.\.\.read more/g, '…');
+    t = t
+      .replace(/^#+ AMBITIONBOX COMMUNITIES[\s\S]*?Explore more on AmbitionBox communities\s*$/gm, '')
+      .replace(/^Jobseekers also viewed[\s\S]*?(?=^\S.* asked\s*$|(?![\s\S]))/gm, '')
+      .replace(/^\s*(Add your answer|Filter interviews by|Popular Designations|Rate your company|🤫.*|How was your last interview experience\?|Share interview|View all .*|\d+(\.\d+)?k?)\s*$/gm, '')
+      .replace(/\.\.\.read more/g, '…');
   }
   if (source === 'LinkedIn') t = t.replace(/={5,}[\s\S]*?(?=\n\n|$)/, '');
   if (source === 'Glassdoor') {
@@ -271,8 +287,12 @@ export function cleanText(source: PrepSource, raw: string): string {
     if (h > 0) t = t.slice(h).replace(/^#{2,} /gm, '');
     t = t.replace(/^\s*(Answer question|Application|Interview|Anonymous (employee|Interview Candidate)|Helpful.*|Share|Report)\s*$/gm, '').replace(/^## .*FAQs[\s\S]*$/m, '');
   }
-  return t.split('\n').map((l) => l.trimEnd()).join('\n').replace(/\n\s*\n+/g, '\n').trim().slice(0, 3500);
+  // A question page is mostly questions, so it gets more room.
+  return t.split('\n').map((l) => l.trimEnd()).join('\n').replace(/\n\s*\n+/g, '\n').trim().slice(0, source === 'AmbitionBox' ? 8000 : 3500);
 }
+
+/** A company's interview page for every role, not one. */
+const ALL_ROLES = /ambitionbox\.com\/interviews\/[^/]+-interview-questions(\/(fresher|experienced)-candidates)?$|glassdoor\.[a-z.]+\/Interview\/[^/]+-Interview-Questions-E\d+\.htm$/i;
 
 /** One page read in full, as a card. Null when the site showed a captcha or login wall instead. */
 export function toPrepPost(res: any, c: Candidate, company?: string, role = ''): PrepPost | null {
@@ -288,7 +308,7 @@ export function toPrepPost(res: any, c: Candidate, company?: string, role = ''):
     posted: String(res?.published_date ?? '').slice(0, 10),
     company: company && !c.general && mentions(`${c.title} ${raw.slice(0, 1500)}`, company) ? company : undefined,
     general: c.general,
-    group: !company ? undefined : c.general ? 'other' : roleMentioned(`${c.title} ${raw.slice(0, 2500)}`, role) ? 'role' : 'company',
+    group: !company ? undefined : c.general ? 'other' : ALL_ROLES.test(c.url) ? 'all' : roleMentioned(`${c.title} ${raw.slice(0, 2500)}`, role) ? 'role' : 'company',
     seller: SELLER.test(raw) || undefined,
     excerpt,
   };
@@ -307,7 +327,7 @@ export function roleMentioned(text: string, role: string): boolean {
 export function buildPrep(t: PrepTarget, pages: ReturnType<typeof pickPages>, byUrl: Map<string, unknown>) {
   const posts = pages.read.map((c) => toPrepPost(byUrl.get(c.url), c, t.company, t.role)).filter((x): x is PrepPost => !!x);
   const read = new Set(posts.map((p) => p.url));
-  const order = { role: 0, company: 1, other: 2 };
+  const order = { role: 0, all: 1, company: 2, other: 3 };
   posts.sort((a, b) => order[a.group ?? 'role'] - order[b.group ?? 'role']);
   return {
     posts,
@@ -323,6 +343,7 @@ export function groupSummary(t: PrepTarget, posts: PrepPost[]): string {
   const r = shortRole(t.role);
   return [
     `${n('role')} about ${r} at ${t.company}`,
+    n('all') ? `${n('all')} for all roles there` : '',
     n('company') ? `${n('company')} about other roles there` : '',
     n('other') ? `${n('other')} about ${r} elsewhere` : '',
   ].filter(Boolean).join(' · ');
@@ -338,10 +359,11 @@ export function bankPrompt(t: PrepTarget, posts: PrepPost[] | number): string {
   const role = clean(t.role) || 'software engineer';
   const c = t.company;
   const has = (g: PrepPost['group']) => list.some((p) => p.group === g);
-  const groups = c && (has('company') || has('other'));
+  const groups = c && (has('all') || has('company') || has('other'));
   const r = shortRole(role);
   const names = [
     `"${r} at ${c}"`,
+    has('all') ? `"${c}, all roles" (the company's question page for every role: use what fits a ${r})` : '',
     has('company') ? `"other role at ${c}" (same company, different role)` : '',
     has('other') ? `"${r} elsewhere" (same role at other companies, because few people have posted about ${c})` : '',
   ].filter(Boolean);
@@ -395,6 +417,7 @@ export function monidPrompt(t: PrepTarget): string {
 export function groupLabel(t: PrepTarget, p: PrepPost): string {
   const role = shortRole(t.role);
   if (!t.company) return p.company ?? '';
+  if (p.group === 'all') return `${t.company}, all roles`;
   return p.group === 'other' ? `${role} elsewhere` : p.group === 'company' ? `other role at ${t.company}` : `${role} at ${t.company}`;
 }
 

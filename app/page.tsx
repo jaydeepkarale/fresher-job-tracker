@@ -117,15 +117,17 @@ export default function Page() {
     let built = buildPrep(t, pages, byUrl);
     let note: string | undefined;
     // Few posts about the company? Add interview reports for the same role at other companies.
-    const own = built.posts.filter((p) => p.group !== 'other').length;
-    if (t.company && own < 3 && found.some((f) => f.output)) {
-      setPrep((p) => ({ ...p, step: `Only ${own} post${own === 1 ? '' : 's'} about ${t.company}. Adding ${shortRole(t.role)} interviews at other companies…` }));
+    // Few interviews for this exact role at the company? Add the role at other companies.
+    const own = built.posts.filter((p) => p.group === 'role').length;
+    const r = shortRole(t.role);
+    if (t.company && own < 4 && found.some((f) => f.output)) {
+      setPrep((p) => ({ ...p, step: `Only ${own} post${own === 1 ? '' : 's'} about ${r} at ${t.company}. Adding ${r} interviews at other companies…` }));
       const more = await search(prepSearches(t, new Date(), { general: true, only: ['Reddit', 'LinkedIn', 'AmbitionBox'] }));
       const all = pickPages([...found, ...more], t.company);
       await read(all.read.filter((c) => !byUrl.has(c.url)).map((c) => c.url));
       pages = all;
       built = buildPrep(t, pages, byUrl);
-      note = `Only ${own} post${own === 1 ? ' was' : 's were'} about ${t.company}, so this adds ${t.role} interviews at other companies, marked "${shortRole(t.role)} elsewhere". The prompt keeps them apart.`;
+      note = `Only ${own} post${own === 1 ? ' was' : 's were'} about ${r} at ${t.company}, so this adds ${t.role} interviews at other companies, marked "${r} elsewhere". The prompt keeps them apart.`;
     }
     if (!built.posts.length && !built.snippets.length) {
       const err = found.every((f) => !f.output) ? found.find((f) => f.error)?.error : undefined;

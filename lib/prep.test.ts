@@ -108,13 +108,12 @@ test('company run: groups posts, snippets drop pages that were read', () => {
   const by = new Map(fx('prep-prodapt-fetch').results.map((r: any) => [normalUrl(r.url), r]));
   const { posts, snippets } = buildPrep(fde, pages, by as Map<string, unknown>);
   const gd = posts.find((p) => p.source === 'Glassdoor')!;
-  assert.equal(gd.group, 'role');
+  assert.equal(gd.group, 'all');
   assert.match(gd.excerpt, /hackathon round\+ technical round/);
   assert.doesNotMatch(gd.excerpt, /Skip to content|Answer question/);
   assert.ok(!snippets.some((x) => x.url === gd.url));
-  assert.ok(posts.some((p) => p.group === 'company'), 'an offer-letter post about another role');
   assert.ok(!posts.some((p) => /security check/.test(p.excerpt)));
-  assert.match(groupSummary(fde, posts), /^\d+ about FDE at Prodapt · \d+ about other roles there$/);
+  assert.match(groupSummary(fde, posts), /^\d+ about FDE at Prodapt · 1 for all roles there/);
   const txt = toPrepText(fde, [...posts, { ...gd, id: 'x', url: 'x', group: 'other' }]);
   assert.match(txt, /Keep the groups apart/);
   assert.match(txt, /FDE elsewhere/);
@@ -133,4 +132,46 @@ test('role-wide fallback skips hiring news, pay and how-to articles', () => {
   const output = { results: titles.map((title, i) => ({ title, url: `https://www.reddit.com/r/x/comments/${i}/y`, snippet: '' })) };
   const s = prepSearches(fde, new Date(), { general: true, only: ['Reddit'] })[0];
   assert.deepEqual(pickPages([{ search: s, output }], 'Prodapt').read.map((c) => c.title), [titles[4]]);
+});
+
+test('company run: drops joining threads, passing mentions, "happy to join" and unrelated videos', () => {
+  const r = (title: string, i: number, snippet = '') => ({ title, url: `https://www.reddit.com/r/x/comments/r${i}/y`, snippet });
+  const reddit = [
+    r('i recently got placed on campus in prodapt. can anyone share more about the company or process for fresher.', 1),
+    r('Prodapt campus hiring 2026 - hackathon', 2),
+    r('Regarding Internship', 3, 'Prodapt HR round internship'),
+    r('Infosys Round 1', 4, 'one guy got caught cheating on prodapt interview'),
+    r('Got prodapt offer from on campus placement', 5),
+    r('Prodapt', 6, 'oa then hackathon and interview'),
+    r('Anyone from PRODAPT - 2026 Batch?', 7),
+  ];
+  const li = [{ title: "Karthik V's Post", url: 'https://www.linkedin.com/posts/karthik_newbeginnings-prodapt-activity-1', snippet: 'Happy to join Prodapt. Thanks for the smooth interview process' }];
+  const yt = [
+    { title: 'From SIDTM to EY-Parthenon - Alumni Podcast', url: 'https://www.youtube.com/watch?v=a', snippet: 'interview' },
+    { title: 'Prodapt interview experience 2026', url: 'https://www.youtube.com/watch?v=b', snippet: '' },
+  ];
+  const s = prepSearches(fde);
+  const by = (src: string) => s.find((x) => x.source === src)!;
+  const p = pickPages([{ search: by('Reddit'), output: { results: reddit } }, { search: by('LinkedIn'), output: { results: li } }, { search: by('YouTube'), output: { results: yt } }], 'Prodapt');
+  assert.deepEqual(p.read.map((c) => c.url.match(/r\d/)?.[0]).sort(), ['r1', 'r2', 'r6']);
+  assert.deepEqual(p.videos.map((v) => v.title), ['Prodapt interview experience 2026']);
+});
+
+test('AmbitionBox company page: labelled all roles, clutter removed, more room', () => {
+  const q = (n: number) => `Awas asked\n1mo ago\nQ. Question number ${n} about root cause analysis?\nAns.\nAn answer.`;
+  const raw = [
+    'menu', '# Prodapt Interview Questions and Answers', 'Updated on 7 Dec, 2026', 'Popular Designations', q(1),
+    '## AMBITIONBOX COMMUNITIES NEW', 'Design', '4 YOE in UX/UI and still jobless', '0 Comment', 'Share', 'Explore more on AmbitionBox communities',
+    q(2), 'Rate your company', '🤫 100% anonymous', 'How was your last interview experience?', 'Share interview',
+    'Jobseekers also viewed', '* HCL Group Interview Questions', '  •', '  533 interviews', '* Cybage Interview Questions', '  221 interviews',
+    ...Array.from({ length: 60 }, (_, i) => q(i + 3)),
+  ].join('\n');
+  const c = { url: 'https://www.ambitionbox.com/interviews/prodapt-solutions-interview-questions', title: 'Prodapt Interview Questions', snippet: '', source: 'AmbitionBox' as const, score: 0 };
+  const post = toPrepPost({ text: raw }, c, 'Prodapt', fde.role)!;
+  assert.equal(post.group, 'all');
+  assert.doesNotMatch(post.excerpt, /COMMUNITIES|jobless|Jobseekers|HCL|Rate your company|anonymous/);
+  assert.match(post.excerpt, /Question number 40/);
+  assert.ok(post.excerpt.length > 3500);
+  assert.match(toPrepText(fde, [post]), /"Prodapt, all roles"/);
+  assert.equal(groupSummary(fde, [post]), '0 about FDE at Prodapt · 1 for all roles there');
 });
