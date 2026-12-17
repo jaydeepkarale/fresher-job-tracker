@@ -257,7 +257,7 @@ export function fetchRequests(urls: string[]) {
   return out;
 }
 
-const BLOCKED = /let.s make sure it.s you|prove your humanity|i'?m not a robot|verify you are (a )?human|security check|sign in to (view|see)|join linkedin to/i;
+const BLOCKED = /let.s make sure it.s you|prove your humanity|i'?m not a robot|verify you are (a )?human|security check|sign in to (view|see)|join linkedin to|agree & join linkedin|by clicking continue,? you agree/i;
 const SELLER = /interview bundles?|handbooks?\b|enrol+ (now|today)|join (my|our) (course|cohort|bootcamp)|use code|\d+% off|answers to all \d+ questions|full answers for all|mindmajix|bootcamp|our free\b|try our\b|our (ai )?(agent|tool|app|platform) (at|on|here)/i;
 
 /** Strips ads, menus and comment-sorting clutter so the AI gets the interview and the replies. */
@@ -412,7 +412,7 @@ export function notionPrompt(t: PrepTarget): string {
 /** Step 3: answers from the user's own experience, and a prep plan. */
 export function answersPrompt(t: PrepTarget): string {
   return [
-    `I'm a ${clean(t.role) || 'software engineer'} with ${t.experience} of experience${t.company ? `, interviewing at ${t.company}` : ''}.`,
+    `I'm ${/^[aeiou]/i.test(clean(t.role) || 's') ? 'an' : 'a'} ${clean(t.role) || 'software engineer'} with ${t.experience} of experience${t.company ? `, interviewing at ${t.company}` : ''}.`,
     `If my resume or main skills aren't in this chat yet, ask me for them first${fresher(t) ? ' (my college projects and internships count)' : ''}.`,
     'From my question bank, pick the 5 most-asked technical questions and all the scenario-based questions, and write a short answer for each, based on my experience. If my Notion database is connected, put each answer in its My notes column.',
     'Then give me a 5-day prep plan that covers every topic in the question bank.',

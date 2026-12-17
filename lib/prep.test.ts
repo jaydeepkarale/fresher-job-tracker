@@ -197,3 +197,9 @@ test('a Glassdoor review on two pages is kept once; a tool plug is flagged', () 
   const li = toPrepPost({ text: 'Wrapped up a five-week FDE interview loop. '.repeat(10) + 'To practise it, our free AI agent at AgileWOW gives a scorecard' }, { url: 'https://www.linkedin.com/posts/x', title: 'FDE interview', snippet: '', source: 'LinkedIn', score: 0 }, 'Prodapt', fde.role)!;
   assert.equal(li.seller, true);
 });
+
+test('LinkedIn sign-in wall is not a post; "an AI engineer"', () => {
+  const wall = 'Agree & Join LinkedIn\nBy clicking Continue, you agree to LinkedIn’s User Agreement, Privacy Policy, and Cookie Policy.\n'.repeat(3);
+  assert.equal(toPrepPost({ text: wall }, { url: 'https://www.linkedin.com/posts/x', title: '#accenture', snippet: '', source: 'LinkedIn', score: 0 }, 'Accenture', 'AI engineer'), null);
+  assert.match(answersPrompt({ role: 'AI engineer', company: 'Accenture', experience: '1–3 years' }), /^I'm an AI engineer/);
+});
