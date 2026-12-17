@@ -198,6 +198,9 @@ tr.off, .row.off { opacity: .55; }
 .mini:disabled, .ghost:disabled { opacity: .5; cursor: not-allowed; }
 .picks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .picks .ghost { height: 44px; padding: 0 16px; font-size: .9375rem; }
+.any-co { margin-top: 12px; }
+.any-co label { font-size: .875rem; color: var(--muted); }
+.any-co input { height: 44px; width: 220px; max-width: 100%; }
 .prep-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 24px; flex-wrap: wrap; }
 .prep-head h2 { font-size: 1.25rem; font-weight: 700; }
 .prep-head .prep-tools { margin: 0; }

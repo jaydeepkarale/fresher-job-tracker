@@ -62,6 +62,7 @@ export default function Page() {
   const [showAll, setShowAll] = useState(false);
   const [prep, setPrep] = useState<Prep>(NO_PREP);
   const [copied, setCopied] = useState('');
+  const [prepCo, setPrepCo] = useState('');
 
   useEffect(() => {
     const k = store.get('monidKey');
@@ -357,6 +358,14 @@ export default function Page() {
                       <button key={c} className="ghost" onClick={() => runPrep({ ...roleTarget, company: c })} disabled={!canRun}>{c}</button>
                     ))}
                   </div>
+                  <form
+                    className="picks any-co"
+                    onSubmit={(e) => { e.preventDefault(); const c = prepCo.trim(); if (c && canRun) runPrep({ ...roleTarget, company: c.slice(0, 60) }); }}
+                  >
+                    <label htmlFor="prep-co">Any company</label>
+                    <input id="prep-co" type="text" value={prepCo} onChange={(e) => setPrepCo(e.target.value)} placeholder="Accenture" maxLength={60} autoComplete="off" />
+                    <button className="ghost" type="submit" disabled={!canRun || !prepCo.trim()}>Prepare</button>
+                  </form>
                   {!canRun && <p className="hint">Add your Monid API key above first.</p>}
                 </div>
               )}
