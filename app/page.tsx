@@ -124,9 +124,11 @@ export default function Page() {
     if (t.company && own < 4 && found.some((f) => f.output)) {
       setPrep((p) => ({ ...p, step: `Only ${own} post${own === 1 ? '' : 's'} about ${r} at ${t.company}. Adding ${r} interviews at other companies…` }));
       const more = await search(prepSearches(t, new Date(), { general: true, only: ['Reddit', 'LinkedIn', 'AmbitionBox'] }));
-      const all = pickPages([...found, ...more], t.company);
-      await read(all.read.filter((c) => !byUrl.has(c.url)).map((c) => c.url));
-      pages = all;
+      // Their own slots: the company's posts would otherwise fill every place.
+      const have = new Set(pages.read.map((c) => c.url));
+      const extra = pickPages(more, t.company).read.filter((c) => !have.has(c.url)).slice(0, 8);
+      await read(extra.map((c) => c.url));
+      pages = { ...pages, read: [...pages.read, ...extra] };
       built = buildPrep(t, pages, byUrl);
       note = `Only ${own} post${own === 1 ? ' was' : 's were'} about ${r} at ${t.company}, so this adds ${t.role} interviews at other companies, marked "${r} elsewhere". The prompt keeps them apart.`;
     }
